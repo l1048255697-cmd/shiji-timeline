@@ -3913,12 +3913,13 @@ function formPlan(){
     return `<div class="pgroup"><div class="pgh"><b>${esc(cat)}</b><em>${evs.length} 个大事件${n?` · ${n} 条小事件`:''}</em></div>${rows}</div>`;
   }).join('') || `<div class="pnone">${scope==='day' ? '没有可安排的事件。' : '这个' + (scope==='week'?'周':'月') + '还没有安排。用下面的选择器把某个大事件加进来，或先新建大事件。'}</div>`;
 
-  /* 周/月视图只展示「已排进来的大事件」，其余事件从这个选择器补进来 */
-  const quick = scope === 'day' ? '' : `<div class="pquick">
-      <select data-pqev>${live.slice().sort((a,b)=>a.title.localeCompare(b.title,'zh')).map(ev => `<option value="${ev.id}">${esc(ev.title)}</option>`).join('')}</select>
+  /* 周/月视图只展示「已排进来的大事件」，其余事件从这个选择器补进来；已在本层出现的不再重复列出 */
+  const addable = live.filter(ev => !itemsOf(ev).some(p => !p.date || p.date === anchor));
+  const quick = scope === 'day' ? '' : (addable.length ? `<div class="pquick">
+      <select data-pqev>${addable.slice().sort((a,b)=>a.title.localeCompare(b.title,'zh')).map(ev => `<option value="${ev.id}">${esc(ev.title)}</option>`).join('')}</select>
       <input data-pqtitle placeholder="为选中的大事件加一条${scope==='week'?'本周':'本月'}小事件，回车添加">
       <button data-pqadd>添加</button>
-    </div>`;
+    </div>` : `<div class="pquick"><span style="font-size:10.5px;color:#A79F90">本${scope==='week'?'周':'月'}已加入全部大事件，直接在各事件下的输入框里加小事，或点「+ 新建大事件」。</span></div>`);
 
   const sub = scope === 'week'
     ? `周一至周日 · 第 ${weekKeyOf(range.from).n} 周`
