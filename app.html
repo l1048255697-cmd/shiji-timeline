@@ -486,6 +486,8 @@ input,textarea,select{font-family:inherit;}
 .pitem .pwd input:hover{border-bottom-color:rgba(214,207,194,.9);}
 .pitem .pwd em{position:absolute;right:0;top:1px;font-style:normal;font-size:9.5px;color:#B08A4A;pointer-events:none;}
 .pitem .pwd.empty input{color:transparent;}
+.pitem .pwd.masked input{color:transparent;}
+.pitem .pwd.masked:focus-within input{color:var(--muted);}
 .pitem .pwd:focus-within em{display:none;}
 .pitem .pdel{width:16px;height:16px;border-radius:4px;color:#B5AD9E;font-size:10px;opacity:0;flex:none;}
 .pitem:hover .pdel{opacity:1;}
@@ -508,6 +510,13 @@ input,textarea,select{font-family:inherit;}
 .plegend i.t::after{content:'';width:4px;height:4px;border-radius:50%;background:#2F72E4;}
 .plegend i.d{border-color:#2F7D6D;background:#2F7D6D;color:#fff;}
 .plegend .pnew{margin-left:auto;color:var(--ink2);font-size:10.5px;padding:3px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;}
+.pquick{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px dashed #D8D1C2;border-radius:11px;background:rgba(255,255,255,.45);}
+.pquick select{font-size:10.5px;color:var(--ink2);border:1px solid var(--line);border-radius:7px;padding:4px 6px;background:#fff;max-width:210px;outline:none;}
+.pquick input{flex:1;min-width:120px;border:0;border-bottom:1px dashed rgba(214,207,194,.8);background:transparent;font-size:10.5px;padding:3px 2px;color:var(--ink2);}
+.pquick input::placeholder{color:#B5AD9E;}
+.pquick input:focus{border-bottom-color:#C9C2B3;outline:none;}
+.pquick button{font-size:10.5px;color:var(--ink2);padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;}
+.pquick button:hover{color:var(--ink);border-color:#C9C2B3;}
 .lhCard.pin{box-shadow:inset 0 0 0 1px rgba(140,134,123,.18);}
 .chip.pinned{outline:1px solid var(--c15);}
 .band-line{position:absolute;left:0;right:0;height:1px;background:#CFC7B6;opacity:.5;}
@@ -697,6 +706,24 @@ const U = (() => {
   return { DAY, WD, pad, parse, fmt, addDays, db, md, ymd, esc, hexA, clone, uid, isDate, TS, endOfDay, TODAY, nowISO };
 })();
 const { DAY, WD, pad, parse, fmt, addDays, db, md, ymd, esc, hexA, clone, uid, isDate, TS, endOfDay, TODAY, nowISO } = U;
+
+/* 周一为一周起点；周 / 月层级只存锚点日期（周一、月首），方便跨层级独立排期 */
+function weekStartOf(s){
+  if (!isDate(s)) return s;
+  return addDays(s, -((parse(s).getDay() + 6) % 7));
+}
+function weekKeyOf(s){
+  const d = parse(weekStartOf(s));
+  const t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  t.setDate(t.getDate() + 3);                    /* 该周周四，ISO 周归属看周四 */
+  const y = t.getFullYear();
+  const jan4 = new Date(y, 0, 4);
+  const w1 = new Date(jan4);
+  w1.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7));
+  const n = 1 + Math.round((d - w1) / (7 * DAY));
+  return { y, n };
+}
+function monthStartOf(s){ return isDate(s) ? s.slice(0,7) + '-01' : s; }
 
 /* ===================== 1. CFG：常量 ===================== */
 /* unit：该视图在刻度上聚合到哪一级（日/周/月/年）；坐标仍以天为最小单位，节点精度不变 */
@@ -1298,10 +1325,15 @@ const Domain = (() => {
 
   function normPlan(p){
     if (!p || !p.title) return null;
+    const scope = ['day','week','month'].includes(p.scope) ? p.scope : 'day';
+    let date = isDate(p.date) ? p.date : '';
+    if (date && scope === 'week') date = weekStartOf(date);
+    if (date && scope === 'month') date = monthStartOf(date);
     return {
       id: p.id || uid('p'),
       title: String(p.title).slice(0, 80),
-      date: isDate(p.date) ? p.date : '',      /* 空 = 未安排 */
+      scope,                                   /* 计划层级：日 / 周 / 月，各自独立 */
+      date,                                    /* 空 = 未安排；周存周一，月存月首 */
       done: !!p.done,
       createdAt: p.createdAt || Date.now(),
       updatedAt: p.updatedAt || null,
@@ -1835,7 +1867,8 @@ function buildMarkdown(){
     if ((ev.plans || []).length){
       lines.push('计划：');
       ev.plans.slice().sort((a,b) => (a.date || '9999') < (b.date || '9999') ? -1 : 1).forEach(p => {
-        lines.push(`- [${p.done ? 'x' : ' '}] ${p.title} · ${p.date ? ymd(p.date) : '未安排'}`);
+        const tag = p.scope === 'week' ? '（周）' : p.scope === 'month' ? '（月）' : '';
+        lines.push(`- [${p.done ? 'x' : ' '}] ${p.title}${tag} · ${p.date ? ymd(p.date) : '未安排'}`);
       });
       lines.push('');
     }
@@ -2433,7 +2466,7 @@ const Render = (() => {
     /* 计划表入口：显示今天还没勾掉的待执行条数，点开直接进今天 */
     const pb = document.getElementById('planBtn');
     if (pb){
-      const due = list.reduce((n, e) => n + (e.plans || []).filter(p => !p.done && p.date === cutDate()).length, 0);
+      const due = list.reduce((n, e) => n + (e.plans || []).filter(p => !p.done && (p.scope || 'day') === 'day' && p.date === cutDate()).length, 0);
       pb.innerHTML = `▤ 计划表${due ? ` <b>${due}</b>` : ''}`;
       pb.title = due ? `计划表：今天还有 ${due} 条待执行，点开查看` : '计划表：把想做的事排到某一天（事件 × 日期）';
     }
@@ -3198,13 +3231,13 @@ const Actions = (() => {
     return commit(() => { ev.quad = ['q1','q2','q3','q4'].includes(q) ? q : ''; ev.updatedAt = Date.now(); });
   }
 
-  /* 计划安排：小事件（待办）。date 为空 = 未安排 */
-  function addPlan(id, title, date){
+  /* 计划安排：小事件（待办）。scope 区分日/周/月，date 为空 = 未安排 */
+  function addPlan(id, title, date, scope){
     const ev = findLive(id); if (!ev) return false;
     const t = String(title || '').trim();
     if (!t){ UI.toast('先写一句要做什么'); return false; }
     if (!Array.isArray(ev.plans)) ev.plans = [];
-    const p = normPlan({ id: uid('p'), title: t, date: isDate(date) ? date : '', done: false, createdAt: Date.now() });
+    const p = normPlan({ id: uid('p'), title: t, date: isDate(date) ? date : '', scope, done: false, createdAt: Date.now() });
     return commit(() => { ev.plans.push(p); ev.updatedAt = Date.now(); });
   }
 
@@ -3213,7 +3246,12 @@ const Actions = (() => {
     const p = (ev.plans || []).find(x => x.id === planId); if (!p) return false;
     return commit(() => {
       if ('title' in patch) p.title = String(patch.title || '').slice(0, 80);
-      if ('date' in patch) p.date = isDate(patch.date) ? patch.date : '';
+      if ('date' in patch){
+        let d = isDate(patch.date) ? patch.date : '';
+        if (d && p.scope === 'week') d = weekStartOf(d);
+        if (d && p.scope === 'month') d = monthStartOf(d);
+        p.date = d;
+      }
       if ('done' in patch) p.done = !!patch.done;
       p.updatedAt = Date.now(); ev.updatedAt = Date.now();
     });
@@ -3224,12 +3262,17 @@ const Actions = (() => {
     return commit(() => { ev.plans = ev.plans.filter(p => p.id !== planId); ev.updatedAt = Date.now(); });
   }
 
-  /* 三态循环：未安排 → 待执行（排到 anchor）→ 已完成 → 未安排 */
+  /* 三态循环：未安排 → 待执行（排到当前层级锚点）→ 已完成 → 未安排 */
   function cyclePlan(id, planId, anchor){
     const ev = findLive(id); if (!ev) return false;
     const p = (ev.plans || []).find(x => x.id === planId); if (!p) return false;
     return commit(() => {
-      if (!p.date){ p.date = isDate(anchor) ? anchor : TODAY; p.done = false; }
+      if (!p.date){
+        let d = isDate(anchor) ? anchor : TODAY;
+        if (p.scope === 'week') d = weekStartOf(d);
+        if (p.scope === 'month') d = monthStartOf(d);
+        p.date = d; p.done = false;
+      }
       else if (!p.done){ p.done = true; }
       else { p.done = false; p.date = ''; }
       p.updatedAt = Date.now(); ev.updatedAt = Date.now();
@@ -3799,37 +3842,44 @@ function planAnchorForCycle(range){
   return (TODAY >= range.from && TODAY <= range.to) ? TODAY : range.from;
 }
 
-function planItemHTML(ev, p, cls){
+function planItemHTML(ev, p, scope){
   const st = p.done ? 'done' : (p.date ? 'todo' : 'none');
+  const masked = (scope === 'week' || scope === 'month');
+  let em = '';
+  if (!p.date) em = '<em>未安排</em>';
+  else if (scope === 'week') em = `<em>${md(p.date)} 周</em>`;
+  else if (scope === 'month') em = `<em>${Number(p.date.slice(5,7))} 月</em>`;
+  const tipCycle = st === 'none' ? (scope==='week'?'未安排 · 点一下排到本周':scope==='month'?'未安排 · 点一下排到本月':'未安排 · 点一下排到今天')
+    : st === 'todo' ? '待执行 · 点一下标记已完成' : '已完成 · 点一下退回未安排';
   return `<div class="pitem">
-    <button class="pst ${st}" data-pcycle="${ev.id}::${p.id}" title="${st==='none'?'未安排 · 点一下排到当前日期':st==='todo'?'待执行 · 点一下标记已完成':'已完成 · 点一下退回未安排'}">${p.done?'✓':''}</button>
+    <button class="pst ${st}" data-pcycle="${ev.id}::${p.id}" title="${tipCycle}">${p.done?'✓':''}</button>
     <span class="ptitle ${p.done?'done':''}" title="${esc(p.title)}">${esc(p.title)}</span>
-    <label class="pwd ${p.date?'':'empty'}" title="点这里改日期；清空即回到未安排">
-      <input type="date" class="pwhen" value="${p.date}" data-pdateinp="${ev.id}::${p.id}">
-      ${p.date ? '' : '<em>未安排</em>'}
+    <label class="pwd ${p.date?'':'empty'} ${masked?'masked':''}" title="点这里改${scope==='week'?'周':scope==='month'?'月':'日期'}；清空即回到未安排">
+      <input type="date" class="pwhen" value="${p.date}" data-pdateinp="${ev.id}::${p.id}" data-pwscope="${scope}">
+      ${em}
     </label>
     <button class="pdel" data-pdel="${ev.id}::${p.id}" title="删除这条小事件">✕</button>
   </div>`;
 }
 
-function planEventHTML(ev, list, range, cls, withInput){
-  const shown = list;
+function planEventHTML(ev, list, scope, anchor){
+  const totalN = (ev.plans || []).filter(p => (p.scope || 'day') === scope).length;
   const doneN = list.filter(p => p.done).length;
-  const totalN = (ev.plans || []).length;
-  const inputDate = cls === 'day' ? range.from : '';
+  const ph = scope === 'week' ? '＋ 本周想做的事，回车添加' : scope === 'month' ? '＋ 本月想做的事，回车添加' : '＋ 今天想做的事，回车添加';
   return `<div class="pev">
     <div class="ph"><i style="background:${ev.color}"></i>
       <button class="pt" data-pevent="${ev.id}" title="进入这个事件">${esc(ev.title)}</button>
       <span class="pmeta">${totalN ? `${list.length} 条${list.length < totalN ? ` / 共 ${totalN}` : ''}${doneN?` · 已完成 ${doneN}`:''}` : '还没有小事件'}</span>
     </div>
-    <div class="pitems">${shown.map(p => planItemHTML(ev, p, cls)).join('')}</div>
-    ${withInput ? `<div class="padd"><input data-pinput="${ev.id}" data-pdate="${inputDate}" placeholder="＋ 小事件：想做的事，回车添加"><button data-paddbtn="${ev.id}">添加</button></div>` : ''}
+    <div class="pitems">${list.map(p => planItemHTML(ev, p, scope)).join('')}</div>
+    <div class="padd"><input data-pinput="${ev.id}" data-pdate="${anchor}" data-pscope="${scope}" placeholder="${ph}"><button data-paddbtn="${ev.id}">添加</button></div>
   </div>`;
 }
 
 function formPlan(){
   const range = planRange();
   const scope = state.planScope;
+  const anchor = scope === 'day' ? range.from : (scope === 'week' ? weekStartOf(range.from) : monthStartOf(range.from));
   const live = EVENTS.filter(e => !(e.end && e.end < range.from));
   const catOrder = [];
   const groups = new Map();
@@ -3838,65 +3888,40 @@ function formPlan(){
     if (!groups.has(cat)){ groups.set(cat, []); catOrder.push(cat); }
     groups.get(cat).push(ev);
   });
-  const planOf = ev => Array.isArray(ev.plans) ? ev.plans : [];
-  let body = '';
+  const itemsOf = ev => (Array.isArray(ev.plans) ? ev.plans : []).filter(p => (p.scope || 'day') === scope);
   let total = { todo:0, done:0, none:0 };
-
-  if (scope === 'day'){
-    body = catOrder.map(cat => {
-      const evs = groups.get(cat);
-      let n = 0;
-      const rows = evs.map(ev => {
-        const items = planOf(ev).filter(p => p.date === range.from || !p.date);
-        n += items.length;
-        return planEventHTML(ev, items, range, 'day', true);
-      }).join('');
-      return `<div class="pgroup"><div class="pgh"><b>${esc(cat)}</b><em>${evs.length} 个大事件${n?` · ${n} 条小事件`:''}</em></div>${rows}</div>`;
-    }).join('') || `<div class="pnone">没有可安排的事件。</div>`;
-    live.forEach(ev => planOf(ev).forEach(p => {
-      if (p.date === range.from) p.done ? total.done++ : total.todo++;
-      else if (!p.date) total.none++;
-    }));
-  } else {
-    /* 周 / 月：按天分组，只列「当天有安排/已完成」的小事件；未安排的归到最后一组 */
-    const byDay = new Map();
-    live.forEach(ev => planOf(ev).forEach(p => {
-      if (p.date && p.date >= range.from && p.date <= range.to){
-        if (!byDay.has(p.date)) byDay.set(p.date, []);
-        byDay.get(p.date).push({ ev, p });
-      } else if (!p.date) total.none++;
-    }));
-    const dateKeys = [...byDay.keys()].sort();
-    body = dateKeys.map(d => {
-      const rowsRaw = byDay.get(d);
-      const evOrder = [];
-      const map = new Map();
-      rowsRaw.forEach(({ev,p}) => {
-        if (!map.has(ev.id)){ map.set(ev.id, { ev, items:[] }); evOrder.push(ev.id); }
-        map.get(ev.id).items.push(p);
-        p.done ? total.done++ : total.todo++;
-      });
-      const evRows = evOrder.map(id => {
-        const o = map.get(id);
-        return planEventHTML(o.ev, o.items, range, 'range', false);
-      }).join('');
-      return `<div class="pdaygroup"><div class="pdh"><b>${md(d)}</b><span>${WD[parse(d).getDay()]}</span><em>${rowsRaw.length} 条</em></div>${evRows}</div>`;
+  live.forEach(ev => itemsOf(ev).forEach(p => {
+    if (p.date === anchor) p.done ? total.done++ : total.todo++;
+    else if (!p.date) total.none++;
+  }));
+  const body = catOrder.map(cat => {
+    let evs = groups.get(cat);
+    if (scope !== 'day') evs = evs.filter(ev => itemsOf(ev).some(p => !p.date || p.date === anchor));
+    if (!evs.length) return '';
+    let n = 0;
+    const rows = evs.map(ev => {
+      const items = itemsOf(ev).filter(p => !p.date || p.date === anchor);
+      n += items.length;
+      return planEventHTML(ev, items, scope, anchor);
     }).join('');
-    /* 未安排 */
-    const un = [];
-    live.forEach(ev => {
-      const items = planOf(ev).filter(p => !p.date);
-      if (items.length) un.push(planEventHTML(ev, items, range, 'range', true));
-    });
-    body = (body || `<div class="pnone">这段时间还没有安排。把下面「未安排」的小事件排进来，或用 ＋ 小事件 新建。</div>`)
-      + (un.length ? `<div class="pgroup"><div class="pgh"><b>未安排</b><em>${total.none} 条 · 先在这里补日期，或点方块排到当前日期</em></div>${un.join('')}</div>` : '');
-    if (!un.length && !dateKeys.length) total = { todo:0, done:0, none:0 };
-  }
+    return `<div class="pgroup"><div class="pgh"><b>${esc(cat)}</b><em>${evs.length} 个大事件${n?` · ${n} 条小事件`:''}</em></div>${rows}</div>`;
+  }).join('') || `<div class="pnone">${scope==='day' ? '没有可安排的事件。' : '这个' + (scope==='week'?'周':'月') + '还没有安排。用下面的选择器把某个大事件加进来，或先新建大事件。'}</div>`;
 
-  const anchor = planAnchorForCycle(range);
+  /* 周/月视图只展示「已排进来的大事件」，其余事件从这个选择器补进来 */
+  const quick = scope === 'day' ? '' : `<div class="pquick">
+      <select data-pqev>${live.slice().sort((a,b)=>a.title.localeCompare(b.title,'zh')).map(ev => `<option value="${ev.id}">${esc(ev.title)}</option>`).join('')}</select>
+      <input data-pqtitle placeholder="为选中的大事件加一条${scope==='week'?'本周':'本月'}小事件，回车添加">
+      <button data-pqadd>添加</button>
+    </div>`;
+
+  const sub = scope === 'week'
+    ? `${range.from.slice(0,4)} 年第 ${weekKeyOf(range.from).n} 周 · 周一为起点`
+    : scope === 'month' ? `${range.sub} · 本月独立安排` : `${range.sub} · 只显示当天安排`;
+  const scopeName = scope === 'week' ? '本周' : scope === 'month' ? '本月' : '今天';
+
   UI.open({
     title:'计划表',
-    desc:'事件 × 日期：大事件是你的项目，小事件是想做的事。点方块在「未安排 → 待执行 → 已完成」之间切换；已完成的记录可以再到事件里补节点。',
+    desc:'日 / 周 / 月三层各自独立：日计划只装「今天」的小事件，周计划只装「本周」的，月计划只装「本月」的；在周/月里新建的事项不会出现在日计划里。',
     size:'plan',
     okOnly:true,
     html:`<div class="planbar">
@@ -3910,10 +3935,10 @@ function formPlan(){
         <button data-ptoday class="ptoday" title="回到今天">今天</button>
         <button data-pstep="1" title="下一${scope==='day'?'天':scope==='week'?'周':'月'}">›</button>
       </div>
-      <div class="pdate">${range.label}<span style="font-weight:400;color:var(--muted);font-size:10px"> · ${range.sub}</span></div>
-      <div class="plen">待执行 <b>${total.todo}</b> · 已完成 <b>${total.done}</b> · 未安排 <b>${total.none}</b></div>
+      <div class="pdate">${range.label}<span style="font-weight:400;color:var(--muted);font-size:10px"> · ${sub}</span></div>
+      <div class="plen">${scopeName}待执行 <b>${total.todo}</b> · 已完成 <b>${total.done}</b> · 未安排 <b>${total.none}</b></div>
     </div>
-    <div class="pbody">${body}</div>
+    <div class="pbody">${body}${quick}</div>
     <div class="plegend">
       <span><i></i>未安排</span><span><i class="t"></i>待执行</span><span><i class="d">✓</i>已完成</span>
       <button class="pnew" data-pnew>＋ 新建大事件</button>
@@ -3952,8 +3977,13 @@ function bindPlan(anchor){
   });
   m.querySelectorAll('[data-pdateinp]').forEach(inp => inp.onchange = () => {
     const [evId, pid] = inp.dataset.pdateinp.split('::');
-    if (Actions.updatePlan(evId, pid, { date: inp.value })){
-      UI.toast(inp.value ? `已排到 ${md(inp.value)}` : '已放回未安排');
+    const scope = inp.dataset.pwscope;
+    const v = inp.value;
+    if (Actions.updatePlan(evId, pid, { date: v })){
+      if (!v) UI.toast('已放回未安排');
+      else if (scope === 'week'){ const s = weekStartOf(v); UI.toast(`已排到本周 ${md(s)} – ${md(addDays(s,6))}`); }
+      else if (scope === 'month') UI.toast(`已排到 ${Number(v.slice(5,7))} 月`);
+      else UI.toast(`已排到 ${md(v)}`);
       rerender();
     }
   });
@@ -3965,12 +3995,24 @@ function bindPlan(anchor){
     inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); addFromInput(inp.dataset.pinput); } };
   });
   const pn = m.querySelector('[data-pnew]'); if (pn) pn.onclick = () => { UI.close(); formNewEvent(TODAY); };
+  const qadd = m.querySelector('[data-pqadd]');
+  if (qadd){
+    const sel = m.querySelector('[data-pqev]'), qi = m.querySelector('[data-pqtitle]');
+    const doQuick = () => {
+      const t = qi.value.trim();
+      if (!t){ qi.focus(); return; }
+      if (Actions.addPlan(sel.value, t, anchor, state.planScope)) rerender();
+    };
+    qadd.onclick = doQuick;
+    qi.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); doQuick(); } };
+  }
 
   function addFromInput(evId){
     const inp = m.querySelector(`[data-pinput="${evId}"]`);
     if (!inp || !inp.value.trim()) { if (inp) inp.focus(); return; }
     const date = inp.dataset.pdate || '';
-    if (Actions.addPlan(evId, inp.value, date)) rerender();
+    const scope = inp.dataset.pscope || 'day';
+    if (Actions.addPlan(evId, inp.value, date, scope)) rerender();
   }
 }
 
