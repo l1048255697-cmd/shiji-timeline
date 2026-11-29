@@ -456,6 +456,12 @@ input,textarea,select{font-family:inherit;}
 .pnav button:hover{background:#fff;color:var(--ink);}
 .pnav .ptoday{width:auto;padding:0 8px;font-size:10.5px;}
 .planbar .pdate{font-size:12.5px;font-weight:600;letter-spacing:.01em;font-variant-numeric:tabular-nums;}
+.planbar .pjump{position:relative;display:inline-flex;align-items:center;gap:4px;padding:2px 4px;border-radius:7px;cursor:pointer;transition:.12s;}
+.planbar .pjump:hover{background:#fff;box-shadow:inset 0 0 0 1px var(--line);}
+.planbar .pjump span{font-size:12.5px;font-weight:600;letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.planbar .pjump span i{font-style:normal;font-weight:400;color:var(--muted);font-size:10px;}
+.planbar .pjump span em{font-style:normal;color:#B5AD9E;font-size:10px;margin-left:2px;}
+.planbar .pjump input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0;}
 .planbar .plen{margin-left:auto;font-size:10.5px;color:var(--muted);}
 .pbody{display:flex;flex-direction:column;gap:12px;padding-top:4px;}
 .pgroup{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:rgba(255,255,255,.55);}
@@ -3915,8 +3921,10 @@ function formPlan(){
     </div>`;
 
   const sub = scope === 'week'
-    ? `${range.from.slice(0,4)} 年第 ${weekKeyOf(range.from).n} 周 · 周一为起点`
-    : scope === 'month' ? `${range.sub} · 本月独立安排` : `${range.sub} · 只显示当天安排`;
+    ? `周一至周日 · 第 ${weekKeyOf(range.from).n} 周`
+    : scope === 'month' ? `${range.sub} · 月初起算` : `${range.sub} · 按天安排`;
+  const jumpVal = scope === 'month' ? anchor.slice(0,7) : anchor;
+  const jumpType = scope === 'month' ? 'month' : 'date';
   const scopeName = scope === 'week' ? '本周' : scope === 'month' ? '本月' : '今天';
 
   UI.open({
@@ -3935,7 +3943,10 @@ function formPlan(){
         <button data-ptoday class="ptoday" title="回到今天">今天</button>
         <button data-pstep="1" title="下一${scope==='day'?'天':scope==='week'?'周':'月'}">›</button>
       </div>
-      <div class="pdate">${range.label}<span style="font-weight:400;color:var(--muted);font-size:10px"> · ${sub}</span></div>
+      <div class="pjump" title="点这里自由选择${scope==='week'?'周':scope==='month'?'月':'日期'}">
+        <input type="${jumpType}" value="${jumpVal}" data-pjump="${scope}">
+        <span>${range.label}<i> · ${sub}</i><em>▾</em></span>
+      </div>
       <div class="plen">${scopeName}待执行 <b>${total.todo}</b> · 已完成 <b>${total.done}</b> · 未安排 <b>${total.none}</b></div>
     </div>
     <div class="pbody">${body}${quick}</div>
@@ -3950,10 +3961,7 @@ function formPlan(){
 function bindPlan(anchor){
   const m = document.getElementById('modal');
   if (!m) return;
-  if (isReadOnly()){
-    m.querySelectorAll('input, button[data-pcycle], button[data-pdel], button[data-paddbtn], button[data-pnew], button[data-pstep], button[data-ptoday], button[data-pscope]').forEach(el => { el.disabled = true; });
-    return;
-  }
+  const ro = isReadOnly();
   const rerender = () => formPlan();
   m.querySelectorAll('[data-pscope]').forEach(b => b.onclick = () => { state.planScope = b.dataset.pscope; rerender(); });
   m.querySelectorAll('[data-pstep]').forEach(b => b.onclick = () => {
@@ -3967,6 +3975,19 @@ function bindPlan(anchor){
     rerender();
   });
   const td = m.querySelector('[data-ptoday]'); if (td) td.onclick = () => { state.planDate = TODAY; rerender(); };
+  m.querySelectorAll('[data-pjump]').forEach(inp => {
+    inp.onclick = () => { try { if (inp.showPicker) inp.showPicker(); } catch(e){} };
+    inp.onchange = () => {
+      const v = inp.value;
+      if (!v) return;
+      state.planDate = inp.dataset.pjump === 'month' ? v + '-01' : v;
+      rerender();
+    };
+  });
+  if (ro){
+    m.querySelectorAll('input:not([data-pjump]), select, button[data-pcycle], button[data-pdel], button[data-paddbtn], button[data-pnew], button[data-pqadd]').forEach(el => { el.disabled = true; });
+    return;
+  }
   m.querySelectorAll('[data-pcycle]').forEach(b => b.onclick = () => {
     const [evId, pid] = b.dataset.pcycle.split('::');
     if (Actions.cyclePlan(evId, pid, anchor)) rerender();
@@ -3975,17 +3996,20 @@ function bindPlan(anchor){
     const [evId, pid] = b.dataset.pdel.split('::');
     if (Actions.removePlan(evId, pid)) rerender();
   });
-  m.querySelectorAll('[data-pdateinp]').forEach(inp => inp.onchange = () => {
-    const [evId, pid] = inp.dataset.pdateinp.split('::');
-    const scope = inp.dataset.pwscope;
-    const v = inp.value;
-    if (Actions.updatePlan(evId, pid, { date: v })){
-      if (!v) UI.toast('已放回未安排');
-      else if (scope === 'week'){ const s = weekStartOf(v); UI.toast(`已排到本周 ${md(s)} – ${md(addDays(s,6))}`); }
-      else if (scope === 'month') UI.toast(`已排到 ${Number(v.slice(5,7))} 月`);
-      else UI.toast(`已排到 ${md(v)}`);
-      rerender();
-    }
+  m.querySelectorAll('[data-pdateinp]').forEach(inp => {
+    inp.onclick = () => { try { if (inp.showPicker) inp.showPicker(); } catch(e){} };
+    inp.onchange = () => {
+      const [evId, pid] = inp.dataset.pdateinp.split('::');
+      const scope = inp.dataset.pwscope;
+      const v = inp.value;
+      if (Actions.updatePlan(evId, pid, { date: v })){
+        if (!v) UI.toast('已放回未安排');
+        else if (scope === 'week'){ const s = weekStartOf(v); UI.toast(`已排到本周 ${md(s)} – ${md(addDays(s,6))}`); }
+        else if (scope === 'month') UI.toast(`已排到 ${Number(v.slice(5,7))} 月`);
+        else UI.toast(`已排到 ${md(v)}`);
+        rerender();
+      }
+    };
   });
   m.querySelectorAll('[data-pevent]').forEach(b => b.onclick = () => {
     const id = b.dataset.pevent; UI.close(); selectEvent(id); state.focusNode = null; Render.all();
