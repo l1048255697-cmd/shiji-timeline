@@ -46,6 +46,9 @@ input,textarea,select{font-family:inherit;}
 .stat.on i{box-shadow:0 0 0 2px rgba(255,255,255,.22);}
 .stat b{font-weight:600;font-variant-numeric:tabular-nums;}
 .stat i{width:6px;height:6px;border-radius:50%;font-style:normal;}
+.quad-chip{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink2);padding:4px 10px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);white-space:nowrap;flex:none;transition:.15s;}
+.quad-chip:hover{border-color:#C9C2B3;background:#fff;color:var(--ink);}
+.quad-chip b{font-weight:600;font-variant-numeric:tabular-nums;}
 
 .spacer{flex:1;}
 .today-txt{font-size:11.5px;color:var(--muted);letter-spacing:.04em;white-space:nowrap;flex:none;cursor:pointer;display:flex;align-items:center;}
@@ -412,6 +415,37 @@ input,textarea,select{font-family:inherit;}
 /* ================= v3 新增：聚合刻度 / 只读 / 审计 / 移动端 ================= */
 .modal-card{width:480px;max-width:94vw;}
 .modal-card.wide{width:560px;}
+.modal-card.matrix{width:min(1160px,94vw);}
+.qwrap{display:flex;flex-direction:column;gap:12px;}
+.qlegend{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10.5px;color:var(--muted);}
+.qlegend b{font-weight:600;color:var(--ink2);}
+.qunassigned{border:1px dashed #D8D1C2;border-radius:11px;padding:9px 11px;background:rgba(255,255,255,.45);}
+.qunassigned .qh{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--ink2);margin-bottom:7px;}
+.qunassigned .qh em{font-style:normal;color:var(--muted);font-size:10px;}
+.qcards{display:flex;gap:7px;flex-wrap:wrap;}
+.qboard{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.qcol{border:1px solid;border-radius:12px;padding:10px 11px 11px;display:flex;flex-direction:column;gap:8px;min-height:150px;transition:.15s;}
+.qcol.over{box-shadow:inset 0 0 0 2px rgba(30,28,25,.18);}
+.qcol h5{display:flex;align-items:center;gap:6px;margin:0;font-size:11.5px;font-weight:600;letter-spacing:.02em;}
+.qcol h5 i{width:7px;height:7px;border-radius:50%;display:inline-block;}
+.qcol h5 em{font-style:normal;font-weight:400;color:var(--muted);font-size:10px;margin-left:auto;}
+.qcol .qs{font-size:10px;color:var(--ink2);opacity:.86;}
+.qcol .qc{display:flex;flex-direction:column;gap:7px;}
+.qcard{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 9px;cursor:pointer;transition:.14s;position:relative;}
+.qcard:hover{border-color:#C9C2B3;box-shadow:0 6px 16px -12px rgba(30,28,25,.5);}
+.qcard .qt{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.qcard .qt b{font-size:11.5px;font-weight:600;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.qcard .qd{font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none;}
+.qcard .qm{font-size:9.5px;color:var(--muted);margin-top:2px;}
+.qcard .qg{font-size:10px;color:#8C6A3F;margin-top:3px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.qcard .qb{display:flex;gap:3px;margin-top:6px;}
+.qcard .qb button{width:18px;height:17px;border-radius:5px;border:1px solid var(--line);font-size:9.5px;color:var(--muted);background:var(--bg);font-variant-numeric:tabular-nums;}
+.qcard .qb button:hover{background:#fff;color:var(--ink);border-color:#C9C2B3;}
+.qcard .qb button.on{background:var(--ink);color:#F8F6F0;border-color:var(--ink);}
+.qempty{font-size:10px;color:#A79F90;line-height:1.7;padding:6px 2px;}
+@media (max-width:900px){
+  .qboard{grid-template-columns:1fr;}
+}
 .lhCard.pin{box-shadow:inset 0 0 0 1px rgba(140,134,123,.18);}
 .chip.pinned{outline:1px solid var(--c15);}
 .band-line{position:absolute;left:0;right:0;height:1px;background:#CFC7B6;opacity:.5;}
@@ -502,6 +536,7 @@ input,textarea,select{font-family:inherit;}
     </div>
   </a>
   <div class="stats" id="stats"></div>
+  <button class="quad-chip" id="quadBtn" title="四象限：给所有未完成项目分类（紧急 × 重要）">▦ 四象限</button>
   <button class="iso-chip" id="isoChip" title="点击恢复显示全部事件"></button>
   <div class="spacer"></div>
   <div class="today-txt" id="todayTxt"></div>
@@ -1231,6 +1266,7 @@ const Domain = (() => {
       category: e.category || '未分类',
       desc: e.desc || '',
       result: e.result || '',
+      quad: ['q1','q2','q3','q4'].includes(e.quad) ? e.quad : '',   /* 四象限分类：重要×紧急 */
       att,
       nodes,
       createdAt: e.createdAt || TS(e.start),
@@ -2752,7 +2788,7 @@ const UI = (() => {
 
   function open(cfg){
     if (!cfg.okOnly) submitHandler = cfg.onSubmit || null;
-    modalEl.innerHTML = `<div class="modal-card ${cfg.wide?'wide':''}">
+    modalEl.innerHTML = `<div class="modal-card ${cfg.wide?'wide':''} ${cfg.size||''}">
       <div class="modal-head"><h3>${cfg.title}</h3><button class="drawer-close" data-close>✕</button></div>
       ${cfg.desc ? `<p class="modal-desc">${cfg.desc}</p>` : ''}
       <div class="modal-body">${cfg.html ? cfg.html : (cfg.fields||[]).map(fieldHTML).join('')}</div>
@@ -3053,6 +3089,11 @@ const Actions = (() => {
     return commit(() => { ev.result = text || ''; ev.updatedAt = Date.now(); });
   }
 
+  function setQuad(id, q){
+    const ev = findLive(id); if (!ev) return false;
+    return commit(() => { ev.quad = ['q1','q2','q3','q4'].includes(q) ? q : ''; ev.updatedAt = Date.now(); });
+  }
+
   function attach(kind, id, nodeId, p){
     if (!p || !p.name){ UI.toast('请填写附件名称'); return false; }
     const att = { id: uid('a'), name: p.name, url: p.url || '', note: p.note || '', addedAt: Date.now() };
@@ -3154,7 +3195,7 @@ const Actions = (() => {
   }
 
   return { createEvent, updateEvent, addNode, updateNode, moveNode, deleteNode, createBranch, endEvent, reopen,
-    removeEvent, restoreTrash, setResult, attach, updateAtt, detach, link, linkNodes, updateLink, unlink,
+    removeEvent, restoreTrash, setResult, setQuad, attach, updateAtt, detach, link, linkNodes, updateLink, unlink,
     replaceAll, mergeImport, clearAll, loadSample };
 })();
 
@@ -3506,6 +3547,93 @@ function showAudit(){
   });
 }
 
+const QUAD_META = {
+  q1:{ n:'重要且紧急', s:'立即执行', tip:'先做这些，别拖', c:'#B4453A', bg:'#FBE7E3', bd:'#E9B9AF' },
+  q2:{ n:'重要不紧急', s:'计划执行', tip:'排进日程，长期收益最大', c:'#2F72E4', bg:'#E8F0FB', bd:'#B7CCE9' },
+  q3:{ n:'紧急不重要', s:'委托执行', tip:'能委托就委托，能合并就合并', c:'#A6802F', bg:'#FBF3E1', bd:'#E2CDA0' },
+  q4:{ n:'不重要不紧急', s:'减少或放弃', tip:'尽量少花时间', c:'#6F695F', bg:'#F1EFE9', bd:'#DCD7CB' },
+};
+
+function quadCardHTML(ev, cut, activeQ){
+  const nodes = (ev.nodes || []).slice().sort(sortNodes);
+  const goalNode = nodes.slice().reverse().find(n => n.goal);
+  const days = db(ev.start, cut) + 1;
+  return `<div class="qcard" data-qev="${ev.id}" draggable="true" title="点击进入项目；也可拖到其它象限">
+    <div class="qt"><b>${esc(ev.title)}</b><span class="qd">${days} 天</span></div>
+    <div class="qm">${nodes.length} 个节点${nodes.length ? ' · 最近 ' + md(nodes[nodes.length-1].date) : ''}</div>
+    ${goalNode ? `<div class="qg">→ ${esc(goalNode.goal)}</div>` : ''}
+    <div class="qb">${['q1','q2','q3','q4'].map((q,i) =>
+      `<button data-qmove="${ev.id}" data-qto="${q}" class="${activeQ===q?'on':''}" title="移到 ${QUAD_META[q].n} · ${QUAD_META[q].s}">${i+1}</button>`).join('')}</div>
+  </div>`;
+}
+
+function formQuad(){
+  if (isReadOnly()){ UI.toast('历史回放中为只读，不能调整分类'); return; }
+  const cut = cutDate();
+  const list = sortEvents(EVENTS.filter(e => !e.end && e.start <= cut));
+  const byQ = { q1:[], q2:[], q3:[], q4:[], '':[] };
+  list.forEach(e => byQ[e.quad || ''].push(e));
+  const done = list.length - byQ[''].length;
+  const board = Object.keys(QUAD_META).map(q => {
+    const m = QUAD_META[q];
+    return `<div class="qcol" data-drop-quad="${q}" style="background:${m.bg};border-color:${m.bd}">
+      <h5><i style="background:${m.c}"></i>${q.slice(1)} · ${m.n}<em>${byQ[q].length} 个</em></h5>
+      <div class="qs">${m.s} · ${m.tip}</div>
+      <div class="qc">${byQ[q].length ? byQ[q].map(e => quadCardHTML(e, cut, q)).join('') : `<div class="qempty">暂无项目，可拖到这里</div>`}</div>
+    </div>`;
+  }).join('');
+  UI.open({
+    title:'四象限 · 未完成项目',
+    desc:`按「紧急 × 重要」给 ${list.length} 个进行中项目归类：已分类 <b>${done}</b> · 未分类 <b>${byQ[''].length}</b>。点卡片进入项目，点 ①②③④ 或直接把卡片拖进象限。`,
+    size:'matrix',
+    okOnly:true,
+    html:`<div class="qwrap">
+      <div class="qlegend"><span>横轴：紧急 →　纵轴：重要 ↑</span><span>共 ${list.length} 个未完成项目</span></div>
+      ${byQ[''].length ? `<div class="qunassigned">
+        <div class="qh"><span>未分类 · ${byQ[''].length}</span><em>点 ①②③④ 归类，或拖到下方象限</em></div>
+        <div class="qcards">${byQ[''].map(e => quadCardHTML(e, cut, '')).join('')}</div>
+      </div>` : ''}
+      <div class="qboard">${board}</div>
+      <div class="qlegend"><span>卡片下方 ①②③④：1 重要且紧急 · 2 重要不紧急 · 3 紧急不重要 · 4 不重要不紧急</span><span>分类只是标记，不改动事件本身</span></div>
+    </div>`,
+  });
+  requestAnimationFrame(bindQuad);
+}
+
+function bindQuad(){
+  const m = document.getElementById('modal');
+  if (!m) return;
+  m.querySelectorAll('[data-qmove]').forEach(b => {
+    b.onclick = ev => {
+      ev.stopPropagation();
+      if (Actions.setQuad(b.dataset.qmove, b.dataset.qto)) formQuad();
+    };
+  });
+  m.querySelectorAll('[data-qev]').forEach(card => {
+    card.onclick = () => {
+      const id = card.dataset.qev;
+      UI.close();
+      selectEvent(id);
+      state.focusNode = null;
+      Render.all();
+    };
+    card.ondragstart = ev => {
+      ev.dataTransfer.setData('text/plain', card.dataset.qev);
+      ev.dataTransfer.effectAllowed = 'move';
+    };
+  });
+  m.querySelectorAll('[data-drop-quad]').forEach(col => {
+    col.ondragover = ev => { ev.preventDefault(); col.classList.add('over'); };
+    col.ondragleave = () => col.classList.remove('over');
+    col.ondrop = ev => {
+      ev.preventDefault();
+      col.classList.remove('over');
+      const id = ev.dataTransfer.getData('text/plain');
+      if (id && Actions.setQuad(id, col.dataset.dropQuad)) formQuad();
+    };
+  });
+}
+
 function showTrash(){
   if (!TRASH.length){ UI.open({ title:'回收站', okOnly:true, html:'<div class="result-box">回收站是空的。</div>' }); return; }
   UI.open({
@@ -3525,6 +3653,7 @@ function showKeys(){
       <div><b>Ctrl + Z</b><span>撤销（最多 30 步）</span></div>
       <div><b>Ctrl + Shift + Z</b><span>重做</span></div>
       <div><b>N</b><span>在当前日期新建事件</span></div>
+      <div><b>Q</b><span>打开四象限：给未完成项目分类管理</span></div>
       <div><b>T</b><span>回到今天（同时清除「定位」高亮）</span></div>
       <div><b>← / →</b><span>历史回放：前一天 / 后一天（范围最早可见日 → 昨天）</span></div>
       <div><b>Esc</b><span>关闭弹层 / 抽屉 / 面板；回放中退出回放</span></div>
@@ -3862,6 +3991,8 @@ function showErrors(){
   });
 
   /* --- 搜索 --- */
+  const quadBtn = document.getElementById('quadBtn');
+  if (quadBtn) quadBtn.onclick = () => formQuad();
   const searchInput = document.getElementById('searchInput');
   searchInput.addEventListener('input', e => { state.q = e.target.value.trim(); Render.all(); });
   searchInput.addEventListener('keydown', e => {
@@ -3889,6 +4020,7 @@ function showErrors(){
       return;
     }
     if (typing) return;
+    if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !UI.isOpen){ e.preventDefault(); formQuad(); return; }
     if (state.replay && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){
       e.preventDefault(); stepReplay(e.key === 'ArrowLeft' ? -1 : 1); return;
     }
