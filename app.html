@@ -237,6 +237,7 @@ input,textarea,select{font-family:inherit;}
 .node.dragging i{transform:scale(1.8);background:var(--c);box-shadow:0 0 0 5px var(--c15);}
 .node.focus i{background:var(--c);box-shadow:0 0 0 3px var(--c15);}
 .node-label{position:absolute;z-index:7;cursor:pointer;font-size:10.5px;color:var(--ink2);display:flex;gap:5px;align-items:baseline;white-space:nowrap;overflow:hidden;}
+.node-label .nx.goal{color:#8C6A3F;}
 .node-label .nd{color:var(--c);font-variant-numeric:tabular-nums;font-size:9.5px;flex:none;opacity:.9;}
 .node-label .nt{overflow:hidden;text-overflow:ellipsis;min-width:0;}
 .node-label .nx{font-size:9px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;}
@@ -299,6 +300,7 @@ input,textarea,select{font-family:inherit;}
 .pdate{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;}
 .ptitle{font-size:12.5px;font-weight:600;margin:2px 0 2px;}
 .ptext{font-size:11px;color:var(--muted);line-height:1.6;}
+.ptext.goal{color:#8C6A3F;}
 .ptag{display:inline-block;font-size:9px;color:var(--c);background:var(--c15);padding:0 5px;border-radius:7px;margin-left:5px;}
 .pacts{display:flex;gap:5px;margin-top:6px;opacity:.62;transition:.15s;}
 .pitem:hover .pacts{opacity:1;}
@@ -1191,7 +1193,7 @@ const Domain = (() => {
     if (!a) return null;
     if (typeof a === 'string') return { id: uid('a'), name: a, url:'', addedAt: Date.now() };
     if (!a.name) return null;
-    return { id: a.id || uid('a'), name: String(a.name), url: a.url || '', addedAt: a.addedAt || Date.now() };
+    return { id: a.id || uid('a'), name: String(a.name), url: a.url || '', note: a.note || '', addedAt: a.addedAt || Date.now(), updatedAt: a.updatedAt || null };
   }
 
   function normNode(n, evStart){
@@ -1202,6 +1204,7 @@ const Domain = (() => {
       date: n.date,
       title: n.title || '进展',
       text: n.text || '',
+      goal: n.goal || '',
       att,
       sequence: typeof n.sequence === 'number' ? n.sequence : 1,
       createdAt: n.createdAt || Date.now(),
@@ -1692,7 +1695,7 @@ function buildMarkdown(){
     const nodes = clone(ev.nodes).sort(Domain.sortNodes);
     if (nodes.length){
       lines.push('进展：');
-      nodes.forEach(n => lines.push(`- ${ymd(n.date)}：${n.title}${n.text ? '（' + n.text.replace(/\n/g, ' ') + '）' : ''}`));
+      nodes.forEach(n => lines.push(`- ${ymd(n.date)}：${n.title}${n.text ? '（' + n.text.replace(/\n/g, ' ') + '）' : ''}${n.goal ? ' · 下阶段目标：' + n.goal.replace(/\n/g, ' ') : ''}`));
       lines.push('');
     }
     (ev.att || []).forEach(a => lines.push(`- 附件：${a.name}${a.url ? ' · ' + a.url : ''}`));
@@ -1992,7 +1995,7 @@ const Render = (() => {
       const hasEndNode = ev.nodes.some(n => n.date === ev.end);
       const hasStartNode = ev.nodes.some(n => n.date === ev.start);
       const hitEv = !q || ev.title.toLowerCase().includes(q) ||
-        ev.nodes.some(n => (n.title + ' ' + (n.text||'')).toLowerCase().includes(q));
+        ev.nodes.some(n => (n.title + ' ' + (n.text||'') + ' ' + (n.goal||'')).toLowerCase().includes(q));
       const dim = (q && !hitEv) ? 'dim' : '';
 
       const PL_MK = `<svg viewBox="0 0 18 18"><path d="M6.6 5.2 L12 9 L6.6 12.8 Z" fill="#fff"/></svg>`;
@@ -2038,7 +2041,7 @@ const Render = (() => {
           const ny = nodeY(ev, n);
           if (ny == null) return;
           const focus = state.focusNode === n.id ? 'focus' : '';
-          const hit = (q && (n.title+' '+(n.text||'')).toLowerCase().includes(q)) ? 'hit' : '';
+          const hit = (q && (n.title+' '+(n.text||'')+' '+(n.goal||'')).toLowerCase().includes(q)) ? 'hit' : '';
           const attN = (n.att || []).length;
           const attTxt = attN
             ? (n.att.map(a => a.name).filter(Boolean).slice(0, 2).join('、') + (attN > 2 ? ` 等 ${attN} 个` : ''))
@@ -2047,12 +2050,13 @@ const Render = (() => {
           let label = '';
           if (showLabels){
             if (state.density === 'detail'){
-              label = `<div class="node-label detail ${focus} ${hit}" data-ev="${ev.id}" data-node="${n.id}" style="top:${ny-8}px;left:44px;width:${l.w-52}px" title="${esc(n.title)}｜${esc(n.text)}">
+              label = `<div class="node-label detail ${focus} ${hit}" data-ev="${ev.id}" data-node="${n.id}" style="top:${ny-8}px;left:44px;width:${l.w-52}px" title="${esc(n.title)}｜${esc(n.text)}${n.goal ? '｜目标：' + esc(n.goal) : ''}">
                 <span class="nd">${isEndNode ? '结束 ' : ''}${md(n.date)}</span><span class="nt">${esc(n.title)}</span>
                 ${n.text ? `<span class="nx">${esc(n.text)}</span>` : ''}
+                ${n.goal ? `<span class="nx goal">→ 目标：${esc(n.goal)}</span>` : ''}
                 ${attTxt ? `<span class="nx att">📎 ${esc(attTxt)}</span>` : ''}</div>`;
             } else {
-              label = `<div class="node-label ${focus} ${hit}" data-ev="${ev.id}" data-node="${n.id}" style="top:${ny-9}px;left:44px;width:${l.w-52}px" title="${esc(n.title)}｜${esc(n.text)}">
+              label = `<div class="node-label ${focus} ${hit}" data-ev="${ev.id}" data-node="${n.id}" style="top:${ny-9}px;left:44px;width:${l.w-52}px" title="${esc(n.title)}｜${esc(n.text)}${n.goal ? '｜目标：' + esc(n.goal) : ''}">
                 <span class="nd">${isEndNode ? '结束 ' : ''}${md(n.date)}</span><span class="nt">${esc(n.title)}</span></div>`;
             }
           }
@@ -2593,8 +2597,12 @@ const Render = (() => {
               ${isReadOnly()?'':`<button class="mini-del" data-att-del="${a.id}" data-kind="node">✕</button>`}</div>`).join('')}
           </div></div>` : ''}
           <div class="dsec">
-            <h4>这条节点的完整记录</h4>
-            <div class="result-box ${focusNd.text?'':'empty'}" style="word-break:break-all">${focusNd.text ? esc(focusNd.text) : '尚无说明，可点「编辑节点」补充背景、结果与附件。'}</div>
+            <h4>记录 · 这次发生了什么</h4>
+            <div class="result-box ${focusNd.text?'':'empty'}" style="word-break:break-all">${focusNd.text ? esc(focusNd.text) : '还没有写下这次做了什么，可点「编辑节点」补充。'}</div>
+          </div>
+          <div class="dsec">
+            <h4>下阶段目标 · 接下来做什么</h4>
+            <div class="result-box ${focusNd.goal?'':'empty'}" style="word-break:break-all">${focusNd.goal ? esc(focusNd.goal) : '还没有写下阶段目标，可点「编辑节点」补充。'}</div>
           </div>
         </div>`;
       dr.style.setProperty('--c', ev.color);
@@ -2607,6 +2615,7 @@ const Render = (() => {
         <div class="pdate">${ymd(n.date)} · 第 ${db(ev.start, n.date)+1} 天${state.focusNode===n.id?'<span class="ptag">当前查看</span>':''}</div>
         <div class="ptitle">${esc(n.title)}</div>
         ${n.text ? `<div class="ptext">${esc(n.text)}</div>` : ''}
+        ${n.goal ? `<div class="ptext goal">→ 目标：${esc(n.goal)}</div>` : ''}
         ${(n.att||[]).length ? `<div class="att-chips">${n.att.map(a => `
           <button class="att-chip" data-att-view="${a.id}" data-kind="node" data-node="${n.id}" title="点击查看附件详情">
             <span>📎 ${esc(a.name)}</span><span class="cnt">${a.url ? '↗' : '·'}</span></button>`).join('')}</div>` : ''}
@@ -2900,7 +2909,7 @@ const Actions = (() => {
     const hi = ev.end || cut;
     if (p.date < ev.start || p.date > hi){ UI.toast('节点日期需在事件有效区间内'); return false; }
     const sameDay = ev.nodes.filter(n => n.date === p.date);
-    const node = normEvent({ start:p.date, nodes:[{ id:uid('n'), date:p.date, title:p.title, text:p.text }] }).nodes[0];
+    const node = normEvent({ start:p.date, nodes:[{ id:uid('n'), date:p.date, title:p.title, text:p.text, goal:p.goal }] }).nodes[0];
     node.sequence = (sameDay.reduce((m,n) => Math.max(m, n.sequence || 0), 0) || 0) + 1;
     node.createdAt = Date.now();
     return commit(() => { ev.nodes.push(node); ev.nodes.sort(sortNodes); });
@@ -2914,6 +2923,7 @@ const Actions = (() => {
     return commit(() => {
       n.date = p.date; n.title = p.title || n.title;
       if ('text' in p) n.text = p.text;
+      if ('goal' in p) n.goal = p.goal;
       n.updatedAt = Date.now(); n.sequence = n.sequence || 1;
       ev.nodes.sort(sortNodes);
     });
@@ -3237,7 +3247,8 @@ function formAddProgress(id, date){
     fields:[
       { type:'date', key:'date', label:'节点日期', value:date },
       { type:'text', key:'title', label:'进展标题', placeholder:'一句话说清这一步发生了什么' },
-      { type:'textarea', key:'text', label:'补充说明（可留空）', rows:7, count:true },
+      { type:'textarea', key:'text', label:'记录 · 这次发生了什么', placeholder:'做了哪些事、结果如何、遇到什么', rows:7, count:true },
+      { type:'textarea', key:'goal', label:'下阶段目标 · 接下来做什么', placeholder:'下一步要达成的结果，越具体越好', rows:4, count:true },
     ],
     ok:'添加节点',
     onSubmit(v){
@@ -3255,7 +3266,8 @@ function formEditNode(id, nodeId){
     fields:[
       { type:'date', key:'date', label:'节点日期', value:n.date },
       { type:'text', key:'title', label:'进展标题', value:n.title },
-      { type:'textarea', key:'text', label:'补充说明', value:n.text || '', rows:8, count:true },
+      { type:'textarea', key:'text', label:'记录 · 这次发生了什么', value:n.text || '', rows:8, count:true },
+      { type:'textarea', key:'goal', label:'下阶段目标 · 接下来做什么', value:n.goal || '', rows:4, count:true },
     ],
     ok:'保存修改',
     onSubmit(v){
@@ -3766,10 +3778,10 @@ function showErrors(){
   searchInput.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || !state.q) return;
     const q = state.q.toLowerCase();
-    const hit = Engine.LANES.find(l => l.ev.title.toLowerCase().includes(q) || l.ev.nodes.some(n => (n.title + ' ' + (n.text||'')).toLowerCase().includes(q)));
+    const hit = Engine.LANES.find(l => l.ev.title.toLowerCase().includes(q) || l.ev.nodes.some(n => (n.title + ' ' + (n.text||'') + ' ' + (n.goal||'')).toLowerCase().includes(q)));
     if (hit){
       selectEvent(hit.ev.id);
-      const n = hit.ev.nodes.find(x => (x.title + ' ' + (x.text||'')).toLowerCase().includes(q));
+      const n = hit.ev.nodes.find(x => (x.title + ' ' + (x.text||'') + ' ' + (x.goal||'')).toLowerCase().includes(q));
       scrollToDate(n ? n.date : hit.ev.start, true);
     } else UI.toast('没有匹配的事件');
   });
