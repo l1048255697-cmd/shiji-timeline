@@ -446,6 +446,68 @@ input,textarea,select{font-family:inherit;}
 @media (max-width:900px){
   .qboard{grid-template-columns:1fr;}
 }
+.modal-card.plan{width:min(920px,94vw);}
+.planbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line);}
+.ptabs{display:flex;gap:2px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:2px;}
+.ptabs button{font-size:11px;padding:4px 12px;border-radius:11px;color:var(--ink2);}
+.ptabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(30,28,25,.08);}
+.pnav{display:flex;align-items:center;gap:4px;}
+.pnav button{width:22px;height:22px;border:1px solid var(--line);border-radius:6px;font-size:11px;color:var(--ink2);background:var(--bg);}
+.pnav button:hover{background:#fff;color:var(--ink);}
+.pnav .ptoday{width:auto;padding:0 8px;font-size:10.5px;}
+.planbar .pdate{font-size:12.5px;font-weight:600;letter-spacing:.01em;font-variant-numeric:tabular-nums;}
+.planbar .plen{margin-left:auto;font-size:10.5px;color:var(--muted);}
+.pbody{display:flex;flex-direction:column;gap:12px;padding-top:4px;}
+.pgroup{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:rgba(255,255,255,.55);}
+.pgh{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg2);font-size:11px;color:var(--ink2);}
+.pgh b{font-weight:600;color:var(--ink);}
+.pgh em{font-style:normal;color:var(--muted);font-size:9.5px;}
+.pgh .paddbig{margin-left:auto;font-size:10px;color:var(--muted);border:1px solid transparent;padding:2px 6px;border-radius:6px;}
+.pgh .paddbig:hover{color:var(--ink);border-color:var(--line);background:#fff;}
+.pev{border-top:1px solid rgba(214,207,194,.5);padding:9px 12px 7px;}
+.pev:first-child{border-top:0;}
+.pev .ph{display:flex;align-items:center;gap:7px;}
+.pev .ph i{width:6px;height:6px;border-radius:50%;flex:none;}
+.pev .ph .pt{font-size:11.5px;font-weight:600;letter-spacing:.01em;text-align:left;padding:1px 3px;border-radius:5px;}
+.pev .ph .pt:hover{background:#fff;color:var(--ink2);}
+.pev .ph .pmeta{font-size:9.5px;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums;}
+.pitems{display:flex;flex-direction:column;gap:1px;margin-top:5px;}
+.pitem{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink2);padding:3px 0;line-height:1.5;}
+.pitem .pst{width:14px;height:14px;border-radius:4px;border:1px solid #D6CFC2;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-size:9px;color:transparent;transition:.12s;}
+.pitem .pst.todo{border-color:#B7CCE9;background:#E8F0FB;color:transparent;position:relative;}
+.pitem .pst.todo::after{content:'';width:5px;height:5px;border-radius:50%;background:#2F72E4;}
+.pitem .pst.done{border-color:#2F7D6D;background:#2F7D6D;color:#fff;}
+.pitem .pst:hover{border-color:#A79F90;}
+.pitem .ptitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pitem .ptitle.done{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(140,134,123,.55);}
+.pitem .pwd{position:relative;flex:none;display:flex;align-items:center;justify-content:flex-end;min-width:62px;}
+.pitem .pwd input{width:92px;border:0;background:transparent;font-size:9.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;padding:1px 0;color-scheme:light;border-bottom:1px solid transparent;}
+.pitem .pwd input::-webkit-calendar-picker-indicator{opacity:0;width:10px;cursor:pointer;}
+.pitem .pwd input:hover{border-bottom-color:rgba(214,207,194,.9);}
+.pitem .pwd em{position:absolute;right:0;top:1px;font-style:normal;font-size:9.5px;color:#B08A4A;pointer-events:none;}
+.pitem .pwd.empty input{color:transparent;}
+.pitem .pwd:focus-within em{display:none;}
+.pitem .pdel{width:16px;height:16px;border-radius:4px;color:#B5AD9E;font-size:10px;opacity:0;flex:none;}
+.pitem:hover .pdel{opacity:1;}
+.pitem .pdel:hover{background:#fff;color:#B4453A;}
+.padd{display:flex;align-items:center;gap:6px;margin-top:4px;}
+.padd input{flex:1;border:0;border-bottom:1px dashed rgba(214,207,194,.8);background:transparent;font-size:10.5px;padding:3px 2px;color:var(--ink2);}
+.padd input::placeholder{color:#B5AD9E;}
+.padd input:focus{border-bottom-color:#C9C2B3;outline:none;}
+.padd button{font-size:10px;color:var(--muted);padding:2px 6px;border-radius:6px;}
+.padd button:hover{color:var(--ink);background:#fff;border:1px solid var(--line);}
+.pdaygroup{border:1px solid var(--line);border-radius:11px;overflow:hidden;}
+.pdaygroup .pdh{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--bg2);font-size:10.5px;color:var(--ink2);}
+.pdaygroup .pdh b{font-size:11px;font-weight:600;color:var(--ink);}
+.pdaygroup .pdh em{font-style:normal;color:var(--muted);font-size:9.5px;margin-left:auto;}
+.pnone{font-size:10.5px;color:#A79F90;padding:14px 4px;}
+.plegend{display:flex;align-items:center;gap:14px;font-size:10px;color:var(--muted);padding-top:2px;flex-wrap:wrap;}
+.plegend span{display:flex;align-items:center;gap:4px;}
+.plegend i{width:11px;height:11px;border-radius:3px;border:1px solid #D6CFC2;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:8px;}
+.plegend i.t{border-color:#B7CCE9;background:#E8F0FB;position:relative;}
+.plegend i.t::after{content:'';width:4px;height:4px;border-radius:50%;background:#2F72E4;}
+.plegend i.d{border-color:#2F7D6D;background:#2F7D6D;color:#fff;}
+.plegend .pnew{margin-left:auto;color:var(--ink2);font-size:10.5px;padding:3px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;}
 .lhCard.pin{box-shadow:inset 0 0 0 1px rgba(140,134,123,.18);}
 .chip.pinned{outline:1px solid var(--c15);}
 .band-line{position:absolute;left:0;right:0;height:1px;background:#CFC7B6;opacity:.5;}
@@ -537,6 +599,7 @@ input,textarea,select{font-family:inherit;}
   </a>
   <div class="stats" id="stats"></div>
   <button class="quad-chip" id="quadBtn" title="四象限：给所有未完成项目分类（紧急 × 重要）">▦ 四象限</button>
+  <button class="quad-chip" id="planBtn" title="计划表：把想做的事排到某一天（事件 × 日期）">▤ 计划表</button>
   <button class="iso-chip" id="isoChip" title="点击恢复显示全部事件"></button>
   <div class="spacer"></div>
   <div class="today-txt" id="todayTxt"></div>
@@ -669,6 +732,7 @@ const state = {
   view:0, laneW:1, density:'simple', relMode:'all',
   status:'all', cat:'all', hideEnded:false,
   selected:null, focusNode:null, attView:null, relView:null, q:'', search:'',
+  planScope:'day', planDate:TODAY,   /* 计划表：日/周/月 + 当前锚点日期 */
   jumpTo:null,          /* 「跳到日期」定位到的日期：整行高亮，直到清除 */
   isolate:null,        /* 只看某事件及其关联/分支：事件 id，null=关闭 */
   replay:null,          /* 回放日期；非空即全局只读 */
@@ -1232,6 +1296,18 @@ const Domain = (() => {
     return { id: a.id || uid('a'), name: String(a.name), url: a.url || '', note: a.note || '', addedAt: a.addedAt || Date.now(), updatedAt: a.updatedAt || null };
   }
 
+  function normPlan(p){
+    if (!p || !p.title) return null;
+    return {
+      id: p.id || uid('p'),
+      title: String(p.title).slice(0, 80),
+      date: isDate(p.date) ? p.date : '',      /* 空 = 未安排 */
+      done: !!p.done,
+      createdAt: p.createdAt || Date.now(),
+      updatedAt: p.updatedAt || null,
+    };
+  }
+
   function normNode(n, evStart){
     if (!n || !isDate(n.date)) return null;
     const att = Array.isArray(n.att) ? n.att.map(normAtt).filter(Boolean) : [];
@@ -1253,6 +1329,7 @@ const Domain = (() => {
     const end = isDate(e.end) && e.end >= e.start ? e.end : null;
     const att = Array.isArray(e.att) ? e.att.map(normAtt).filter(Boolean) : [];
     const nodes = (Array.isArray(e.nodes) ? e.nodes : []).map(n => normNode(n, e.start)).filter(Boolean);
+    const plans = (Array.isArray(e.plans) ? e.plans : []).map(normPlan).filter(Boolean);
     const ev = {
       id: e.id || uid('e'),
       title: e.title || '未命名事件',
@@ -1269,6 +1346,7 @@ const Domain = (() => {
       quad: ['q1','q2','q3','q4'].includes(e.quad) ? e.quad : '',   /* 四象限分类：重要×紧急 */
       att,
       nodes,
+      plans,   /* 计划安排：小事件（待办），带可选日期与完成状态 */
       createdAt: e.createdAt || TS(e.start),
       updatedAt: e.updatedAt || null,
       deletedAt: e.deletedAt || null,
@@ -1431,9 +1509,9 @@ const Domain = (() => {
     return rep;
   }
 
-  return { normEvent, normNode, normAtt, normLink, statusOf, sortEvents, sortNodes, dateImpact, dedupe, audit };
+  return { normEvent, normNode, normAtt, normLink, normPlan, statusOf, sortEvents, sortNodes, dateImpact, dedupe, audit };
 })();
-const { normEvent, normNode, normAtt, normLink, statusOf, sortEvents, sortNodes, dateImpact, dedupe, audit } = Domain;
+const { normEvent, normNode, normAtt, normLink, normPlan, statusOf, sortEvents, sortNodes, dateImpact, dedupe, audit } = Domain;
 
 /* ===================== 4. Journal：变更日志（回放数据源） ===================== */
 const Journal = (() => {
@@ -1678,6 +1756,17 @@ const Import = (() => {
         target.att.push(Object.assign({}, a, { id: uid('a') }));
         fieldsFilled++;
       });
+      /* 计划（小事件）按「标题 + 日期」去重补齐 */
+      if (!Array.isArray(target.plans)) target.plans = [];
+      const seenPlan = new Set(target.plans.map(p => String(p.title || '').trim() + '|' + (p.date || '')));
+      (src.plans || []).forEach(p => {
+        const k = String(p.title || '').trim() + '|' + (p.date || '');
+        if (!p.title || seenPlan.has(k)) return;
+        seenPlan.add(k);
+        const idsPl = new Set(target.plans.map(x => x.id));
+        target.plans.push(Object.assign({}, p, { id: (!p.id || idsPl.has(p.id)) ? uid('p') : p.id }));
+        fieldsFilled++;
+      });
       idMap.set(src.id, target.id);
       merged++;
     });
@@ -1741,6 +1830,13 @@ function buildMarkdown(){
     if (nodes.length){
       lines.push('进展：');
       nodes.forEach(n => lines.push(`- ${ymd(n.date)}：${n.title}${n.text ? '（' + n.text.replace(/\n/g, ' ') + '）' : ''}${n.goal ? ' · 下阶段目标：' + n.goal.replace(/\n/g, ' ') : ''}`));
+      lines.push('');
+    }
+    if ((ev.plans || []).length){
+      lines.push('计划：');
+      ev.plans.slice().sort((a,b) => (a.date || '9999') < (b.date || '9999') ? -1 : 1).forEach(p => {
+        lines.push(`- [${p.done ? 'x' : ' '}] ${p.title} · ${p.date ? ymd(p.date) : '未安排'}`);
+      });
       lines.push('');
     }
     (ev.att || []).forEach(a => lines.push(`- 附件：${a.name}${a.url ? ' · ' + a.url : ''}`));
@@ -2040,7 +2136,8 @@ const Render = (() => {
       const hasEndNode = ev.nodes.some(n => n.date === ev.end);
       const hasStartNode = ev.nodes.some(n => n.date === ev.start);
       const hitEv = !q || ev.title.toLowerCase().includes(q) ||
-        ev.nodes.some(n => (n.title + ' ' + (n.text||'') + ' ' + (n.goal||'')).toLowerCase().includes(q));
+        ev.nodes.some(n => (n.title + ' ' + (n.text||'') + ' ' + (n.goal||'')).toLowerCase().includes(q)) ||
+        (ev.plans || []).some(p => p.title.toLowerCase().includes(q));
       const dim = (q && !hitEv) ? 'dim' : '';
 
       const PL_MK = `<svg viewBox="0 0 18 18"><path d="M6.6 5.2 L12 9 L6.6 12.8 Z" fill="#fff"/></svg>`;
@@ -2333,6 +2430,13 @@ const Render = (() => {
       <div class="stat ${state.status==='active'?'on':''}" data-stat="active" title="点一下只看进行中的事件，再点恢复全部"><i style="background:#D95F43"></i>进行中 <b>${active}</b></div>
       <div class="stat ${state.status==='ended'?'on':''}" data-stat="ended" title="点一下只看已结束的事件，再点恢复全部"><i style="background:#9C9689"></i>已结束 <b>${ended}</b></div>
       <div class="stat" data-stat="rel" title="关系线数量 · 点开查看关系检查报告"><i style="background:#6F62A8"></i>关系 <b>${linkN}</b></div>`;
+    /* 计划表入口：显示今天还没勾掉的待执行条数，点开直接进今天 */
+    const pb = document.getElementById('planBtn');
+    if (pb){
+      const due = list.reduce((n, e) => n + (e.plans || []).filter(p => !p.done && p.date === cutDate()).length, 0);
+      pb.innerHTML = `▤ 计划表${due ? ` <b>${due}</b>` : ''}`;
+      pb.title = due ? `计划表：今天还有 ${due} 条待执行，点开查看` : '计划表：把想做的事排到某一天（事件 × 日期）';
+    }
     const dt = new Date();
     document.getElementById('todayTxt').innerHTML =
       `今天 ${dt.getMonth()+1}.${pad(dt.getDate())} · ${WD[dt.getDay()]} <span class="back-today">回到今天</span>`;
@@ -3094,6 +3198,44 @@ const Actions = (() => {
     return commit(() => { ev.quad = ['q1','q2','q3','q4'].includes(q) ? q : ''; ev.updatedAt = Date.now(); });
   }
 
+  /* 计划安排：小事件（待办）。date 为空 = 未安排 */
+  function addPlan(id, title, date){
+    const ev = findLive(id); if (!ev) return false;
+    const t = String(title || '').trim();
+    if (!t){ UI.toast('先写一句要做什么'); return false; }
+    if (!Array.isArray(ev.plans)) ev.plans = [];
+    const p = normPlan({ id: uid('p'), title: t, date: isDate(date) ? date : '', done: false, createdAt: Date.now() });
+    return commit(() => { ev.plans.push(p); ev.updatedAt = Date.now(); });
+  }
+
+  function updatePlan(id, planId, patch){
+    const ev = findLive(id); if (!ev) return false;
+    const p = (ev.plans || []).find(x => x.id === planId); if (!p) return false;
+    return commit(() => {
+      if ('title' in patch) p.title = String(patch.title || '').slice(0, 80);
+      if ('date' in patch) p.date = isDate(patch.date) ? patch.date : '';
+      if ('done' in patch) p.done = !!patch.done;
+      p.updatedAt = Date.now(); ev.updatedAt = Date.now();
+    });
+  }
+
+  function removePlan(id, planId){
+    const ev = findLive(id); if (!ev || !Array.isArray(ev.plans)) return false;
+    return commit(() => { ev.plans = ev.plans.filter(p => p.id !== planId); ev.updatedAt = Date.now(); });
+  }
+
+  /* 三态循环：未安排 → 待执行（排到 anchor）→ 已完成 → 未安排 */
+  function cyclePlan(id, planId, anchor){
+    const ev = findLive(id); if (!ev) return false;
+    const p = (ev.plans || []).find(x => x.id === planId); if (!p) return false;
+    return commit(() => {
+      if (!p.date){ p.date = isDate(anchor) ? anchor : TODAY; p.done = false; }
+      else if (!p.done){ p.done = true; }
+      else { p.done = false; p.date = ''; }
+      p.updatedAt = Date.now(); ev.updatedAt = Date.now();
+    });
+  }
+
   function attach(kind, id, nodeId, p){
     if (!p || !p.name){ UI.toast('请填写附件名称'); return false; }
     const att = { id: uid('a'), name: p.name, url: p.url || '', note: p.note || '', addedAt: Date.now() };
@@ -3195,7 +3337,7 @@ const Actions = (() => {
   }
 
   return { createEvent, updateEvent, addNode, updateNode, moveNode, deleteNode, createBranch, endEvent, reopen,
-    removeEvent, restoreTrash, setResult, setQuad, attach, updateAtt, detach, link, linkNodes, updateLink, unlink,
+    removeEvent, restoreTrash, setResult, setQuad, addPlan, updatePlan, removePlan, cyclePlan, attach, updateAtt, detach, link, linkNodes, updateLink, unlink,
     replaceAll, mergeImport, clearAll, loadSample };
 })();
 
@@ -3597,7 +3739,7 @@ function formQuad(){
       <div class="qlegend"><span>卡片下方 ①②③④：1 重要且紧急 · 2 重要不紧急 · 3 紧急不重要 · 4 不重要不紧急</span><span>分类只是标记，不改动事件本身</span></div>
     </div>`,
   });
-  requestAnimationFrame(bindQuad);
+  bindQuad();
 }
 
 function bindQuad(){
@@ -3634,6 +3776,204 @@ function bindQuad(){
   });
 }
 
+function planRange(){
+  const anchor = isDate(state.planDate) ? state.planDate : TODAY;
+  if (state.planScope === 'week'){
+    const dow = parse(anchor).getDay();
+    const off = (dow + 6) % 7;                 /* 周一为一周起点 */
+    const from = addDays(anchor, -off), to = addDays(from, 6);
+    return { from, to, anchor, label:`${md(from)} – ${md(to)}`, sub:`${from.slice(0,4)} 年第 ${Math.ceil((db(`${from.slice(0,4)}-01-01`, from)+1)/7)} 周` };
+  }
+  if (state.planScope === 'month'){
+    const y = Number(anchor.slice(0,4)), m = Number(anchor.slice(5,7));
+    const from = `${y}-${pad(m)}-01`;
+    const to = fmt(new Date(y, m, 0));
+    return { from, to, anchor, label:`${y} 年 ${m} 月`, sub:`${db(from,to)+1} 天` };
+  }
+  const wd = WD[parse(anchor).getDay()];
+  return { from: anchor, to: anchor, anchor, label:`${anchor.slice(0,4)} 年 ${Number(anchor.slice(5,7))} 月 ${Number(anchor.slice(8,10))} 日`, sub:wd };
+}
+
+function planAnchorForCycle(range){
+  /* 周/月视图里安排到「今天」（若不在范围内则安排到范围起点） */
+  return (TODAY >= range.from && TODAY <= range.to) ? TODAY : range.from;
+}
+
+function planItemHTML(ev, p, cls){
+  const st = p.done ? 'done' : (p.date ? 'todo' : 'none');
+  return `<div class="pitem">
+    <button class="pst ${st}" data-pcycle="${ev.id}::${p.id}" title="${st==='none'?'未安排 · 点一下排到当前日期':st==='todo'?'待执行 · 点一下标记已完成':'已完成 · 点一下退回未安排'}">${p.done?'✓':''}</button>
+    <span class="ptitle ${p.done?'done':''}" title="${esc(p.title)}">${esc(p.title)}</span>
+    <label class="pwd ${p.date?'':'empty'}" title="点这里改日期；清空即回到未安排">
+      <input type="date" class="pwhen" value="${p.date}" data-pdateinp="${ev.id}::${p.id}">
+      ${p.date ? '' : '<em>未安排</em>'}
+    </label>
+    <button class="pdel" data-pdel="${ev.id}::${p.id}" title="删除这条小事件">✕</button>
+  </div>`;
+}
+
+function planEventHTML(ev, list, range, cls, withInput){
+  const shown = list;
+  const doneN = list.filter(p => p.done).length;
+  const totalN = (ev.plans || []).length;
+  const inputDate = cls === 'day' ? range.from : '';
+  return `<div class="pev">
+    <div class="ph"><i style="background:${ev.color}"></i>
+      <button class="pt" data-pevent="${ev.id}" title="进入这个事件">${esc(ev.title)}</button>
+      <span class="pmeta">${totalN ? `${list.length} 条${list.length < totalN ? ` / 共 ${totalN}` : ''}${doneN?` · 已完成 ${doneN}`:''}` : '还没有小事件'}</span>
+    </div>
+    <div class="pitems">${shown.map(p => planItemHTML(ev, p, cls)).join('')}</div>
+    ${withInput ? `<div class="padd"><input data-pinput="${ev.id}" data-pdate="${inputDate}" placeholder="＋ 小事件：想做的事，回车添加"><button data-paddbtn="${ev.id}">添加</button></div>` : ''}
+  </div>`;
+}
+
+function formPlan(){
+  const range = planRange();
+  const scope = state.planScope;
+  const live = EVENTS.filter(e => !(e.end && e.end < range.from));
+  const catOrder = [];
+  const groups = new Map();
+  live.forEach(ev => {
+    const cat = ev.category || '未分类';
+    if (!groups.has(cat)){ groups.set(cat, []); catOrder.push(cat); }
+    groups.get(cat).push(ev);
+  });
+  const planOf = ev => Array.isArray(ev.plans) ? ev.plans : [];
+  let body = '';
+  let total = { todo:0, done:0, none:0 };
+
+  if (scope === 'day'){
+    body = catOrder.map(cat => {
+      const evs = groups.get(cat);
+      let n = 0;
+      const rows = evs.map(ev => {
+        const items = planOf(ev).filter(p => p.date === range.from || !p.date);
+        n += items.length;
+        return planEventHTML(ev, items, range, 'day', true);
+      }).join('');
+      return `<div class="pgroup"><div class="pgh"><b>${esc(cat)}</b><em>${evs.length} 个大事件${n?` · ${n} 条小事件`:''}</em></div>${rows}</div>`;
+    }).join('') || `<div class="pnone">没有可安排的事件。</div>`;
+    live.forEach(ev => planOf(ev).forEach(p => {
+      if (p.date === range.from) p.done ? total.done++ : total.todo++;
+      else if (!p.date) total.none++;
+    }));
+  } else {
+    /* 周 / 月：按天分组，只列「当天有安排/已完成」的小事件；未安排的归到最后一组 */
+    const byDay = new Map();
+    live.forEach(ev => planOf(ev).forEach(p => {
+      if (p.date && p.date >= range.from && p.date <= range.to){
+        if (!byDay.has(p.date)) byDay.set(p.date, []);
+        byDay.get(p.date).push({ ev, p });
+      } else if (!p.date) total.none++;
+    }));
+    const dateKeys = [...byDay.keys()].sort();
+    body = dateKeys.map(d => {
+      const rowsRaw = byDay.get(d);
+      const evOrder = [];
+      const map = new Map();
+      rowsRaw.forEach(({ev,p}) => {
+        if (!map.has(ev.id)){ map.set(ev.id, { ev, items:[] }); evOrder.push(ev.id); }
+        map.get(ev.id).items.push(p);
+        p.done ? total.done++ : total.todo++;
+      });
+      const evRows = evOrder.map(id => {
+        const o = map.get(id);
+        return planEventHTML(o.ev, o.items, range, 'range', false);
+      }).join('');
+      return `<div class="pdaygroup"><div class="pdh"><b>${md(d)}</b><span>${WD[parse(d).getDay()]}</span><em>${rowsRaw.length} 条</em></div>${evRows}</div>`;
+    }).join('');
+    /* 未安排 */
+    const un = [];
+    live.forEach(ev => {
+      const items = planOf(ev).filter(p => !p.date);
+      if (items.length) un.push(planEventHTML(ev, items, range, 'range', true));
+    });
+    body = (body || `<div class="pnone">这段时间还没有安排。把下面「未安排」的小事件排进来，或用 ＋ 小事件 新建。</div>`)
+      + (un.length ? `<div class="pgroup"><div class="pgh"><b>未安排</b><em>${total.none} 条 · 先在这里补日期，或点方块排到当前日期</em></div>${un.join('')}</div>` : '');
+    if (!un.length && !dateKeys.length) total = { todo:0, done:0, none:0 };
+  }
+
+  const anchor = planAnchorForCycle(range);
+  UI.open({
+    title:'计划表',
+    desc:'事件 × 日期：大事件是你的项目，小事件是想做的事。点方块在「未安排 → 待执行 → 已完成」之间切换；已完成的记录可以再到事件里补节点。',
+    size:'plan',
+    okOnly:true,
+    html:`<div class="planbar">
+      <div class="ptabs">
+        <button data-pscope="day" class="${scope==='day'?'on':''}">日计划</button>
+        <button data-pscope="week" class="${scope==='week'?'on':''}">周计划</button>
+        <button data-pscope="month" class="${scope==='month'?'on':''}">月计划</button>
+      </div>
+      <div class="pnav">
+        <button data-pstep="-1" title="上一${scope==='day'?'天':scope==='week'?'周':'月'}">‹</button>
+        <button data-ptoday class="ptoday" title="回到今天">今天</button>
+        <button data-pstep="1" title="下一${scope==='day'?'天':scope==='week'?'周':'月'}">›</button>
+      </div>
+      <div class="pdate">${range.label}<span style="font-weight:400;color:var(--muted);font-size:10px"> · ${range.sub}</span></div>
+      <div class="plen">待执行 <b>${total.todo}</b> · 已完成 <b>${total.done}</b> · 未安排 <b>${total.none}</b></div>
+    </div>
+    <div class="pbody">${body}</div>
+    <div class="plegend">
+      <span><i></i>未安排</span><span><i class="t"></i>待执行</span><span><i class="d">✓</i>已完成</span>
+      <button class="pnew" data-pnew>＋ 新建大事件</button>
+    </div>`,
+  });
+  bindPlan(anchor);
+}
+
+function bindPlan(anchor){
+  const m = document.getElementById('modal');
+  if (!m) return;
+  if (isReadOnly()){
+    m.querySelectorAll('input, button[data-pcycle], button[data-pdel], button[data-paddbtn], button[data-pnew], button[data-pstep], button[data-ptoday], button[data-pscope]').forEach(el => { el.disabled = true; });
+    return;
+  }
+  const rerender = () => formPlan();
+  m.querySelectorAll('[data-pscope]').forEach(b => b.onclick = () => { state.planScope = b.dataset.pscope; rerender(); });
+  m.querySelectorAll('[data-pstep]').forEach(b => b.onclick = () => {
+    const n = Number(b.dataset.pstep);
+    if (state.planScope === 'day') state.planDate = addDays(state.planDate, n);
+    else if (state.planScope === 'week') state.planDate = addDays(state.planDate, n*7);
+    else {
+      const d = parse(state.planDate);
+      state.planDate = fmt(new Date(d.getFullYear(), d.getMonth() + n, 1));
+    }
+    rerender();
+  });
+  const td = m.querySelector('[data-ptoday]'); if (td) td.onclick = () => { state.planDate = TODAY; rerender(); };
+  m.querySelectorAll('[data-pcycle]').forEach(b => b.onclick = () => {
+    const [evId, pid] = b.dataset.pcycle.split('::');
+    if (Actions.cyclePlan(evId, pid, anchor)) rerender();
+  });
+  m.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => {
+    const [evId, pid] = b.dataset.pdel.split('::');
+    if (Actions.removePlan(evId, pid)) rerender();
+  });
+  m.querySelectorAll('[data-pdateinp]').forEach(inp => inp.onchange = () => {
+    const [evId, pid] = inp.dataset.pdateinp.split('::');
+    if (Actions.updatePlan(evId, pid, { date: inp.value })){
+      UI.toast(inp.value ? `已排到 ${md(inp.value)}` : '已放回未安排');
+      rerender();
+    }
+  });
+  m.querySelectorAll('[data-pevent]').forEach(b => b.onclick = () => {
+    const id = b.dataset.pevent; UI.close(); selectEvent(id); state.focusNode = null; Render.all();
+  });
+  m.querySelectorAll('[data-paddbtn]').forEach(b => b.onclick = () => addFromInput(b.dataset.paddbtn));
+  m.querySelectorAll('[data-pinput]').forEach(inp => {
+    inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); addFromInput(inp.dataset.pinput); } };
+  });
+  const pn = m.querySelector('[data-pnew]'); if (pn) pn.onclick = () => { UI.close(); formNewEvent(TODAY); };
+
+  function addFromInput(evId){
+    const inp = m.querySelector(`[data-pinput="${evId}"]`);
+    if (!inp || !inp.value.trim()) { if (inp) inp.focus(); return; }
+    const date = inp.dataset.pdate || '';
+    if (Actions.addPlan(evId, inp.value, date)) rerender();
+  }
+}
+
 function showTrash(){
   if (!TRASH.length){ UI.open({ title:'回收站', okOnly:true, html:'<div class="result-box">回收站是空的。</div>' }); return; }
   UI.open({
@@ -3654,6 +3994,7 @@ function showKeys(){
       <div><b>Ctrl + Shift + Z</b><span>重做</span></div>
       <div><b>N</b><span>在当前日期新建事件</span></div>
       <div><b>Q</b><span>打开四象限：给未完成项目分类管理</span></div>
+      <div><b>P</b><span>打开计划表：把想做的事排到某一天</span></div>
       <div><b>T</b><span>回到今天（同时清除「定位」高亮）</span></div>
       <div><b>← / →</b><span>历史回放：前一天 / 后一天（范围最早可见日 → 昨天）</span></div>
       <div><b>Esc</b><span>关闭弹层 / 抽屉 / 面板；回放中退出回放</span></div>
@@ -3993,12 +4334,14 @@ function showErrors(){
   /* --- 搜索 --- */
   const quadBtn = document.getElementById('quadBtn');
   if (quadBtn) quadBtn.onclick = () => formQuad();
+  const planBtn = document.getElementById('planBtn');
+  if (planBtn) planBtn.onclick = () => { state.planScope = 'day'; state.planDate = TODAY; formPlan(); };
   const searchInput = document.getElementById('searchInput');
   searchInput.addEventListener('input', e => { state.q = e.target.value.trim(); Render.all(); });
   searchInput.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || !state.q) return;
     const q = state.q.toLowerCase();
-    const hit = Engine.LANES.find(l => l.ev.title.toLowerCase().includes(q) || l.ev.nodes.some(n => (n.title + ' ' + (n.text||'') + ' ' + (n.goal||'')).toLowerCase().includes(q)));
+    const hit = Engine.LANES.find(l => l.ev.title.toLowerCase().includes(q) || l.ev.nodes.some(n => (n.title + ' ' + (n.text||'') + ' ' + (n.goal||'')).toLowerCase().includes(q)) || (l.ev.plans || []).some(p => p.title.toLowerCase().includes(q)));
     if (hit){
       selectEvent(hit.ev.id);
       const n = hit.ev.nodes.find(x => (x.title + ' ' + (x.text||'') + ' ' + (x.goal||'')).toLowerCase().includes(q));
@@ -4021,6 +4364,7 @@ function showErrors(){
     }
     if (typing) return;
     if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !UI.isOpen){ e.preventDefault(); formQuad(); return; }
+    if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !UI.isOpen){ e.preventDefault(); formPlan(); return; }
     if (state.replay && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){
       e.preventDefault(); stepReplay(e.key === 'ArrowLeft' ? -1 : 1); return;
     }
