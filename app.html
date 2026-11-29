@@ -238,6 +238,7 @@ input,textarea,select{font-family:inherit;}
 .node.focus i{background:var(--c);box-shadow:0 0 0 3px var(--c15);}
 .node-label{position:absolute;z-index:7;cursor:pointer;font-size:10.5px;color:var(--ink2);display:flex;gap:5px;align-items:baseline;white-space:nowrap;overflow:hidden;}
 .node-label .nx.goal{color:#8C6A3F;}
+.node-label .nx.rel{color:#5B6E8C;font-variant-numeric:tabular-nums;}
 .node-label .nd{color:var(--c);font-variant-numeric:tabular-nums;font-size:9.5px;flex:none;opacity:.9;}
 .node-label .nt{overflow:hidden;text-overflow:ellipsis;min-width:0;}
 .node-label .nx{font-size:9px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;}
@@ -1310,6 +1311,7 @@ const Domain = (() => {
   function normLink(l){
     if (!l || !l.a || !l.b) return null;
     return { id: l.id || uid('l'), a: l.a, b: l.b,
+      an: l.an || null, bn: l.bn || null,   /* 节点级关联：记录两端节点 id */
       type: REL[l.type] ? l.type : 'ref',
       label: l.label || (REL[l.type] ? REL[l.type].n : '关联'),
       createdAt: l.createdAt || Date.now() };
@@ -1319,7 +1321,7 @@ const Domain = (() => {
   function audit(){
     const rep = { severe:[], warn:[], time:[], ok:[], counts:{ severe:0, warn:0, time:0, ok:0 } };
     const byId = id => EVENTS.find(e => e.id === id);
-    const pairKey = (l, t) => [l.a, l.b].sort().join('|') + '|' + (t || l.type);
+    const pairKey = (l, t) => [l.a + (l.an ? ':' + l.an : ''), l.b + (l.bn ? ':' + l.bn : '')].sort().join('|') + '|' + (t || l.type);
 
     LINKS.forEach(l => {
       const A = byId(l.a), B = byId(l.b);
@@ -1331,7 +1333,7 @@ const Domain = (() => {
 
     /* 前置条件（含旧 dep）时序 & 循环 */
     const depG = {};
-    LINKS.filter(l => l.type === 'require' || l.type === 'dep').forEach(l => { (depG[l.a] = depG[l.a] || []).push(l.b); });
+    LINKS.filter(l => (l.type === 'require' || l.type === 'dep') && !l.an && !l.bn).forEach(l => { (depG[l.a] = depG[l.a] || []).push(l.b); });
     const findCycle = () => {
       const st = {}, stack = [];
       let cyc = null;
@@ -1353,6 +1355,12 @@ const Domain = (() => {
     LINKS.forEach(l => {
       const A = byId(l.a), B = byId(l.b);
       if (!A || !B) return;
+      if (l.an && l.bn){
+        const na = A.nodes.find(x => x.id === l.an), nb = B.nodes.find(x => x.id === l.bn);
+        if (!na || !nb) rep.severe.push({ t:'节点关联端点缺失', d:`${A.title}/${B.title} 之间的节点关联指向已删除的节点`, ids:[A.id,B.id] });
+        else rep.ok.push({ t:'节点关联', d:`「${A.title} · ${na.title}」↔「${B.title} · ${nb.title}」`, ids:[A.id,B.id] });
+        return;
+      }
       const aEnd = A.end || TODAY, bEnd = B.end || TODAY;
       if ((l.type === 'require' || l.type === 'dep') && aEnd > B.start)
         rep.time.push({ t:'前置条件时序冲突', d:`「${A.title}」到 ${md(aEnd)} 才结束，而「${B.title}」在 ${md(B.start)} 已开始`, ids:[A.id,B.id] });
@@ -1688,7 +1696,8 @@ function buildMarkdown(){
       rels.forEach(l => {
         const other = findEv(l.a === ev.id ? l.b : l.a);
         const style = REL[l.type] || REL.ref;
-        lines.push(`- ${style.n}：${other ? other.title : '（已删除）'} · ${l.label}`);
+        const mn = (l.an || l.bn) ? ev.nodes.find(n => n.id === (l.a === ev.id ? l.an : l.bn)) : null;
+        lines.push(`- ${style.n}：${other ? other.title : '（已删除）'}${mn ? ' · 节点「' + mn.title + '」' : ''} · ${l.label}`);
       });
       lines.push('');
     }
@@ -2046,6 +2055,7 @@ const Render = (() => {
           const attTxt = attN
             ? (n.att.map(a => a.name).filter(Boolean).slice(0, 2).join('、') + (attN > 2 ? ` 等 ${attN} 个` : ''))
             : '';
+          const nlN = LINKS.filter(l => l.an === n.id || l.bn === n.id).length;
           const isEndNode = ended && n.date === ev.end;
           let label = '';
           if (showLabels){
@@ -2054,6 +2064,7 @@ const Render = (() => {
                 <span class="nd">${isEndNode ? '结束 ' : ''}${md(n.date)}</span><span class="nt">${esc(n.title)}</span>
                 ${n.text ? `<span class="nx">${esc(n.text)}</span>` : ''}
                 ${n.goal ? `<span class="nx goal">→ 目标：${esc(n.goal)}</span>` : ''}
+                ${nlN ? `<span class="nx rel">⇄ ${nlN}</span>` : ''}
                 ${attTxt ? `<span class="nx att">📎 ${esc(attTxt)}</span>` : ''}</div>`;
             } else {
               label = `<div class="node-label ${focus} ${hit}" data-ev="${ev.id}" data-node="${n.id}" style="top:${ny-9}px;left:44px;width:${l.w-52}px" title="${esc(n.title)}｜${esc(n.text)}${n.goal ? '｜目标：' + esc(n.goal) : ''}">
@@ -2155,7 +2166,16 @@ const Render = (() => {
       let x2 = lb.x + (B.collapsed ? lb.w/2 : 30), y1, y2;
       const compact = Engine.dayBase < 20;
 
-      if (lk.type === 'branch' && A.nodes.length){
+      if (lk.an && lk.bn){
+        /* 节点对节点：连到两个节点圆点（横向 35 = 圆点中心） */
+        const na = A.nodes.find(n => n.id === lk.an), nb = B.nodes.find(n => n.id === lk.bn);
+        if (!na || !nb) return;
+        x1 = la.x + (A.collapsed ? la.w/2 : 35);
+        x2 = lb.x + (B.collapsed ? lb.w/2 : 35);
+        y1 = nodeY(A, na) != null ? nodeY(A, na) : yOf(na.date);
+        y2 = nodeY(B, nb) != null ? nodeY(B, nb) : yOf(nb.date);
+        if (y1 == null || y2 == null) return;
+      } else if (lk.type === 'branch' && A.nodes.length){
         const srcDate = lk.date || (A.branch && A.branch.date);
         const n = A.nodes.find(n => n.date === srcDate) || A.nodes[0];
         y1 = nodeY(A, n) || yOf(srcDate || A.start);
@@ -2561,6 +2581,7 @@ const Render = (() => {
       const next = idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : null;
       const dayNo = db(ev.start, focusNd.date) + 1;
       const fAtt = focusNd.att || [];
+      const fRel = LINKS.filter(l => l.an === focusNd.id || l.bn === focusNd.id);
       dr.innerHTML = `
         <div class="drawer-head">
           <div class="row1"><span style="width:7px;height:7px;border-radius:50%;background:${ev.color};display:inline-block"></span>
@@ -2578,6 +2599,7 @@ const Render = (() => {
           <button data-nedit="${focusNd.id}" ${ro?'disabled':''}>✎ 编辑节点</button>
           <button data-nbranch="${focusNd.id}" ${ro?'disabled':''}>⑂ 从此刻分支</button>
           <button data-natt="${focusNd.id}" ${ro?'disabled':''}>📎 节点附件</button>
+          <button data-nlink="${focusNd.id}" ${ro?'disabled':''}>⇄ 关联节点${fRel.length ? ' · ' + fRel.length : ''}</button>
           <button data-nback="1">← 事件详情</button>
           <button class="danger" data-ndel="${focusNd.id}" ${ro?'disabled':''}>删除节点</button>
         </div>
@@ -2604,6 +2626,16 @@ const Render = (() => {
             <h4>下阶段目标 · 接下来做什么</h4>
             <div class="result-box ${focusNd.goal?'':'empty'}" style="word-break:break-all">${focusNd.goal ? esc(focusNd.goal) : '还没有写下阶段目标，可点「编辑节点」补充。'}</div>
           </div>
+          ${fRel.length ? `<div class="dsec"><h4>关联节点 · ${fRel.length}</h4><div class="dlist">
+            ${fRel.map(l => {
+              const oth = l.an === focusNd.id ? { ev:l.b, n:l.bn } : { ev:l.a, n:l.an };
+              const oev = findEv(oth.ev), on = oev && oev.nodes.find(x => x.id === oth.n);
+              if (!on) return '';
+              return `<div class="drow" data-jump-node="${on.id}" data-jump-ev="${oev.id}" style="cursor:pointer" title="点击跳到这个节点">
+                <i style="background:${oev.color}"></i><span>${esc(l.label)} · ${esc(on.title)}</span><em>${esc(oev.title)} · ${md(on.date)}</em>
+                ${isReadOnly()?'':`<button class="mini-del" data-rel-del="${l.id}" title="解除这条节点关联">✕</button>`}</div>`;
+            }).join('')}
+          </div></div>` : ''}
         </div>`;
       dr.style.setProperty('--c', ev.color);
       dr.classList.add('open');
@@ -2948,6 +2980,7 @@ const Actions = (() => {
     const n = ev.nodes.find(x => x.id === nodeId); if (!n) return false;
     return commit(() => {
       ev.nodes = ev.nodes.filter(x => x.id !== nodeId);
+      LINKS = LINKS.filter(l => l.an !== nodeId && l.bn !== nodeId);
       if (state.focusNode === nodeId) state.focusNode = null;
     });
   }
@@ -3055,6 +3088,20 @@ const Actions = (() => {
     return commit(() => { LINKS.push(lk); });
   }
 
+  function linkNodes(a, an, b, bn, type, label){
+    if (!a || !b || !an || !bn){ UI.toast('请选择要关联的两个节点'); return false; }
+    if (a === b && an === bn){ UI.toast('不能与自己建立关系'); return false; }
+    const A = findLive(a), B = findLive(b);
+    if (!A || !B){ UI.toast('事件不存在'); return false; }
+    const na = A.nodes.find(n => n.id === an), nb = B.nodes.find(n => n.id === bn);
+    if (!na || !nb){ UI.toast('节点不存在'); return false; }
+    if (LINKS.some(l => l.an === an && l.bn === bn && l.type === type)){
+      UI.toast('这两个节点已经有同类型关系了'); return false;
+    }
+    const lk = { id: uid('l'), a, b, an, bn, type: REL[type]?type:'ref', label: label || (REL[type]||REL.ref).n, createdAt: Date.now() };
+    return commit(() => { LINKS.push(lk); });
+  }
+
   function updateLink(id, patch){
     const lk = LINKS.find(l => l.id === id); if (!lk) return false;
     return commit(() => {
@@ -3107,7 +3154,7 @@ const Actions = (() => {
   }
 
   return { createEvent, updateEvent, addNode, updateNode, moveNode, deleteNode, createBranch, endEvent, reopen,
-    removeEvent, restoreTrash, setResult, attach, updateAtt, detach, link, updateLink, unlink,
+    removeEvent, restoreTrash, setResult, attach, updateAtt, detach, link, linkNodes, updateLink, unlink,
     replaceAll, mergeImport, clearAll, loadSample };
 })();
 
@@ -3375,6 +3422,41 @@ function formLink(id){
     ok:'建立关联',
     onSubmit(v){
       if (Actions.link(id, v.target, v.type, v.label)){ UI.close(); UI.toast('已建立关联 · ' + REL[v.type].n); }
+    }
+  });
+}
+
+function formLinkNode(id, nodeId){
+  const ev = findLive(id), n = ev && ev.nodes.find(x => x.id === nodeId); if (!n) return;
+  const options = [];
+  EVENTS.forEach(e => e.nodes.forEach(x => {
+    if (x.id === nodeId) return;
+    options.push({ v: e.id + '::' + x.id, t: `${e.title} · ${md(x.date)} · ${x.title}` });
+  }));
+  if (!options.length){ UI.toast('还没有其它节点可以关联'); return; }
+  UI.open({
+    title:'关联节点',
+    desc:`从「<b>${esc(n.title)}</b>」（${md(n.date)}）出发，连到另一条进展节点。`,
+    fields:[
+      { type:'select', key:'target', label:'关联到哪个节点', options },
+      { type:'select', key:'type', label:'关系类型', options:[
+        { v:'cause', t:'直接导致 · 前者直接引出后者的结果' },
+        { v:'require', t:'前置条件 · 前者未完成，后者无法开始' },
+        { v:'follow', t:'后续发展 · 后者是前者时间上的延续' },
+        { v:'concurrent', t:'同时进行 · 两条进展并行推进' },
+        { v:'support', t:'提供支持 · 前者为后者提供资源或能力' },
+        { v:'conflict', t:'相互冲突 · 时间或资源互相挤占' },
+        { v:'sub', t:'子节点 · 从主节点派生出的从属进展' },
+        { v:'ref', t:'相互参照 · 互为背景，彼此引用' } ] },
+      { type:'text', key:'label', label:'关系说明', placeholder:'例如：互为支撑 / 验证前置' },
+    ],
+    ok:'建立关联',
+    onSubmit(v){
+      const parts = (v.target || '').split('::');
+      if (parts.length !== 2){ UI.toast('请选择要关联的节点'); return; }
+      if (Actions.linkNodes(id, nodeId, parts[0], parts[1], v.type, v.label)){
+        UI.close(); UI.toast('已建立节点关联 · ' + (REL[v.type] ? REL[v.type].n : '关联'));
+      }
     }
   });
 }
@@ -3672,7 +3754,14 @@ function showErrors(){
       const nback = e.target.closest('[data-nback]');
       if (nback){ state.focusNode = null; Render.all(); return; }
       const jn = e.target.closest('[data-jump-node]');
-      if (jn){ selectNode(state.selected, jn.dataset.jumpNode); return; }
+      if (jn){
+        const evId = jn.dataset.jumpEv;
+        if (evId && evId !== state.selected){ selectEvent(evId); }
+        selectNode(evId || state.selected, jn.dataset.jumpNode); return;
+      }
+      const nl = e.target.closest('[data-nlink]'); if (nl){ if (isReadOnly()){ UI.toast('回放只读'); return; } formLinkNode(state.selected, nl.dataset.nlink); return; }
+      const relDel = e.target.closest('[data-rel-del]');
+      if (relDel){ if (isReadOnly()){ UI.toast('回放只读'); return; } Actions.unlink(relDel.dataset.relDel); UI.toast('已解除节点关联'); Render.all(); return; }
       const ne = e.target.closest('[data-nedit]'); if (ne){ formEditNode(state.selected, ne.dataset.nedit); return; }
       const nb = e.target.closest('[data-nbranch]'); if (nb){ const ev = findEv(state.selected); const n = ev.nodes.find(x=>x.id===nb.dataset.nbranch); if (n) formBranch(state.selected, n.date); return; }
       const na = e.target.closest('[data-natt]'); if (na){ formAttachment('node', state.selected, na.dataset.natt); return; }
