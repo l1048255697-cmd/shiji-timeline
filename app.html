@@ -143,6 +143,7 @@ input,textarea,select{font-family:inherit;}
 .lhBtns button{width:18px;height:18px;border-radius:6px;font-size:9.5px;color:var(--muted);display:grid;place-items:center;}
 .lhBtns button:hover{background:#EFEBE1;color:var(--ink);}
 .lhBtns button.on{color:var(--ink);background:#EFEBE1;}
+.lhBtns button.mm-btn{width:auto;padding:0 5px;font-size:9px;letter-spacing:.02em;color:#8C867B;border:1px solid rgba(140,134,123,.22);}
 .lhCard.collapsed .lhName{display:none;}
 .lhCard.collapsed .lhTop{justify-content:center;gap:4px;}
 .lhCard.collapsed .lhBtns [data-iso]{display:none;}
@@ -150,6 +151,50 @@ input,textarea,select{font-family:inherit;}
 .lhCard.collapsed:hover .lhBtns [data-collapse]{background:#EFEBE1;}
 .lhCard.collapsed{cursor:zoom-in;}
 
+/* ================= 思维导图 ================= */
+.modal-card.mm{width:min(1360px,96vw);height:87vh;max-height:87vh;overflow:hidden;display:flex;flex-direction:column;}
+.modal-card.mm .modal-head{padding-bottom:10px;}
+.modal-card.mm .modal-body{flex:1;min-height:0;padding:0;display:flex;flex-direction:column;gap:0;overflow:hidden;}
+.modal-card.mm .modal-foot{padding:8px 20px 12px;}
+.mmwrap{display:flex;flex-direction:column;flex:1;min-height:0;border-top:1px solid var(--line);}
+.mmtool{display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.55);flex-wrap:wrap;flex:none;}
+.mmtool .gp{display:flex;align-items:center;gap:3px;padding-right:9px;margin-right:1px;border-right:1px solid var(--line);}
+.mmtool .gp:last-of-type{border-right:0;}
+.mmtool .gp.plain{border-right:1px solid var(--line);}
+.mmtool button{font-size:11px;color:var(--ink2);padding:4px 9px;border:1px solid transparent;border-radius:8px;background:transparent;transition:.14s;white-space:nowrap;}
+.mmtool button:hover{background:#fff;border-color:var(--line);color:var(--ink);}
+.mmtool button:disabled{opacity:.4;cursor:not-allowed;}
+.mmtool .mmgen{font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:5px;}
+.mmtool .mmgen select{font-size:10.5px;border:1px solid var(--line);border-radius:7px;padding:2px 4px;background:#fff;color:var(--ink2);outline:none;}
+.mmtool .mmsearch{width:132px;font-size:10.5px;border:1px solid var(--line);border-radius:7px;padding:4px 8px;background:#fff;color:var(--ink);outline:none;}
+.mmtool .mmsearch:focus{border-color:#B9B1A0;box-shadow:0 0 0 3px rgba(30,28,25,.04);}
+.mmtool .sp{flex:1;}
+.mmstage{position:relative;flex:1;min-height:0;overflow:hidden;background:#FBF8F2;
+  background-image:radial-gradient(#E8E2D5 1px,transparent 1px);background-size:22px 22px;cursor:grab;}
+.mmstage.panning{cursor:grabbing;}
+.mmstage svg.mmsvg{display:block;width:100%;height:100%;}
+.mmstage .mme{fill:none;stroke-width:1.4;stroke-linecap:round;}
+.mmstage .mmn{cursor:pointer;}
+.mmstage .mmn .mmrect{transition:none;}
+.mmstage .mmn.sel .mmrect{stroke:#2E2A24;stroke-width:2;}
+.mmstage .mmn.hit .mmrect{fill:#FFF3CE;}
+.mmstage .mmn.drop .mmrect{stroke:#2F7D6D;stroke-width:2.4;stroke-dasharray:5 3;}
+.mmstage .mmt{font-family:-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;dominant-baseline:middle;pointer-events:none;}
+.mmstage .mmtoggle{cursor:pointer;}
+.mmstage .mmtoggle:hover circle{fill:#F2ECE0;}
+.mmhint{position:absolute;left:12px;bottom:9px;font-size:10px;color:#A79F90;pointer-events:none;line-height:1.6;}
+.mmzoom{position:absolute;right:12px;bottom:9px;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:10px;padding:3px 5px;}
+.mmzoom button{width:22px;height:22px;white-space:nowrap;border-radius:6px;font-size:12px;color:var(--ink2);background:transparent;display:grid;place-items:center;}
+.mmzoom button:hover{background:#F2ECE0;color:var(--ink);}
+.mmzoom button[data-mmact=fit]{width:auto;padding:0 7px;}
+.mmzoom .zk{font-size:10px;color:var(--muted);min-width:34px;text-align:center;font-variant-numeric:tabular-nums;}
+.mmedit{position:absolute;z-index:4;border:1px solid #B9B1A0;border-radius:7px;padding:4px 6px;font-size:12px;line-height:1.5;background:#fff;color:var(--ink);box-shadow:0 10px 24px -12px rgba(0,0,0,.45);outline:none;resize:none;font-family:inherit;}
+.mmmenu{position:fixed;z-index:120;display:none;flex-direction:column;min-width:132px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 36px -18px rgba(30,28,25,.55);padding:5px;}
+.mmmenu.open{display:flex;}
+.mmmenu button{text-align:left;font-size:11px;color:var(--ink2);padding:6px 9px;border-radius:7px;}
+.mmmenu button:hover{background:#F2ECE0;color:var(--ink);}
+.mmmenu button.del{color:#B4453A;}
+.mmmenu button[disabled]{opacity:.35;}
 /* ================= 画布 ================= */
 .stage{position:fixed;top:calc(var(--topbar) + var(--lanehdr));left:0;right:0;bottom:0;overflow:auto;overscroll-behavior:contain;}
 .stage::-webkit-scrollbar{width:10px;height:10px;}
@@ -1364,6 +1409,18 @@ const Domain = (() => {
     };
   }
 
+  function normMM(m){
+    if (!m || !m.root) return null;
+    const walk = (n, d) => {
+      if (!n || d > 6) return null;
+      const ch = (Array.isArray(n.ch) ? n.ch : []).map(c => walk(c, d + 1)).filter(Boolean).slice(0, 80);
+      return { id: String(n.id || uid('m')), t: String(n.t || '').slice(0, 120), note: String(n.note || '').slice(0, 800), collapsed: !!n.collapsed, ch };
+    };
+    const root = walk(m.root, 0); if (!root) return null;
+    return { v: 1, mode: m.mode === 'date' ? 'date' : 'theme', edited: !!m.edited,
+      src: String(m.src || ''), at: m.at || Date.now(), root };
+  }
+
   function normNode(n, evStart){
     if (!n || !isDate(n.date)) return null;
     const att = Array.isArray(n.att) ? n.att.map(normAtt).filter(Boolean) : [];
@@ -1403,6 +1460,7 @@ const Domain = (() => {
       att,
       nodes,
       plans,   /* 计划安排：小事件（待办），带可选日期与完成状态 */
+      mm: normMM(e.mm),   /* 思维导图：按节点自动生成 + 可手工改写 */
       createdAt: e.createdAt || TS(e.start),
       updatedAt: e.updatedAt || null,
       deletedAt: e.deletedAt || null,
@@ -1565,9 +1623,9 @@ const Domain = (() => {
     return rep;
   }
 
-  return { normEvent, normNode, normAtt, normLink, normPlan, statusOf, sortEvents, sortNodes, dateImpact, dedupe, audit };
+  return { normEvent, normNode, normAtt, normLink, normPlan, normMM, statusOf, sortEvents, sortNodes, dateImpact, dedupe, audit };
 })();
-const { normEvent, normNode, normAtt, normLink, normPlan, statusOf, sortEvents, sortNodes, dateImpact, dedupe, audit } = Domain;
+const { normEvent, normNode, normAtt, normLink, normPlan, normMM, statusOf, sortEvents, sortNodes, dateImpact, dedupe, audit } = Domain;
 
 /* ===================== 4. Journal：变更日志（回放数据源） ===================== */
 const Journal = (() => {
@@ -2439,6 +2497,7 @@ const Render = (() => {
           <span class="lhDot"></span>
           <span class="lhName">${esc(ev.title)}</span>
           <span class="lhBtns">
+            <button data-mm="${ev.id}" class="mm-btn" title="思维导图：按这条事件的节点主题自动生成，可自由编辑">导图</button>
             <button data-iso="${ev.id}" class="iso-btn ${state.isolate===ev.id?'on':''}" title="${state.isolate===ev.id?'恢复显示全部事件':'只看这条事件及与它相关的关联 / 分支事件'}">◎</button>
             <button data-collapse="${ev.id}" title="${ev.collapsed?'点击展开这条轨道':'折叠这条轨道'}">${ev.collapsed?'▸':'▾'}</button>
           </span>
@@ -3042,6 +3101,658 @@ const UI = (() => {
   return { toast, open, close, confirmBox, isDirty, nudge, get isOpen(){ return modalEl.classList.contains('open'); } };
 })();
 
+/* ===================== 10.8 MindMap：按节点自动生成的思维导图 ===================== */
+const MindMap = (() => {
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const nid = () => 'm' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6);
+  const ds = d => (typeof d === 'string' && d.length >= 10) ? d.slice(0,4) + '.' + d.slice(5,7) + '.' + d.slice(8,10) : '';
+  const dayN = (a, b) => (a && b) ? Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1) : 1;
+  const flat = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const clip = (s, n) => { const t = flat(s); return t.length > n ? t.slice(0, n) + '…' : t; };
+
+  const HGAP = 44, VGAP = 13, PADX = 11, PADY = 8, LH = 16;
+  const FONT = {
+    0: '600 14px "Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif',
+    1: '600 12.5px "Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif',
+    2: '12px "Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif',
+  };
+  const MAXW = { 0: 236, 1: 186, 2: 168 };
+  const STOP = new Set(('今天 昨天 明天 完成 继续 开始 整理 添加 记录 一个 这个 那个 进行 相关 基本 改进 优化 以及 可以 已经 然后 就是 还是 没有 问题 内容 方面 部分 事情 时间 一些 很多 每天 今日 一次 之后 因为 所以 如果 我们 他们 自己 现在 目前 还有 但是 不是 这样 那种 一般 需要 主要 通过 找到 做了 一下 有点 感觉 东西 地方 时候').split(/\s+/));
+
+  let ctx = null;
+  const tw = (t, f) => { if (!ctx){ ctx = document.createElement('canvas').getContext('2d'); } ctx.font = f; return ctx.measureText(t).width; };
+
+  /* ---------- 1. 自动生成：按节点主题聚类 ---------- */
+  function tokensOf(s){
+    const out = [], segs = String(s || '').split(/[^\u4e00-\u9fa5A-Za-z0-9]+/);
+    segs.forEach(seg => {
+      if (!seg) return;
+      if (/[\u4e00-\u9fa5]/.test(seg)){
+        for (let i = 0; i < seg.length - 1; i++){ const t = seg.slice(i, i + 2); if (!STOP.has(t)) out.push(t); }
+        if (seg.length >= 2 && seg.length <= 6) out.push(seg);
+      } else if (seg.length >= 3) out.push(seg.toLowerCase());
+    });
+    return out;
+  }
+
+  function nodeBranch(n, key){
+    const b = { id: key, t: (ds(n.date) + ' ' + (n.title || '进展')).trim(), note: n.text || '', ch: [] };
+    if (n.text){
+      String(n.text).split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 3)
+        .forEach((p, k) => b.ch.push({ id: key + 't' + k, t: clip(p, 44), note: p, ch: [] }));
+    }
+    if (n.goal) b.ch.push({ id: key + 'g', t: '目标：' + clip(n.goal, 38), note: n.goal, ch: [] });
+    (n.att || []).forEach((a, k) => b.ch.push({ id: key + 'a' + k, t: '附件：' + a.name, note: [a.url, a.note].filter(Boolean).join('\n'), ch: [] }));
+    return b;
+  }
+
+  function cluster(nodes){
+    const sets = nodes.map(n => new Set(tokensOf((n.title || '') + ' ' + (n.text || '') + ' ' + (n.goal || '')).slice(0, 40)));
+    const df = new Map();
+    sets.forEach(set => set.forEach(t => df.set(t, (df.get(t) || 0) + 1)));
+    const cap = Math.max(2, Math.ceil(nodes.length * 0.72));
+    const keys = [...df.entries()]
+      .filter(([t, c]) => c >= 2 && c <= cap && t.length >= 2)
+      .sort((a, b) => (b[1] - a[1]) || (b[0].length - a[0].length))
+      .slice(0, 5).map(x => x[0]);
+    const groups = new Map(keys.map(k => [k, []]));
+    const rest = [];
+    nodes.forEach((n, i) => {
+      let best = null, bs = 0;
+      keys.forEach(k => {
+        if (!sets[i].has(k)) return;
+        const s = (df.get(k) || 0) * 100 + k.length;
+        if (s > bs){ bs = s; best = k; }
+      });
+      if (best) groups.get(best).push(n); else rest.push(n);
+    });
+    const out = [];
+    keys.forEach(k => { const arr = groups.get(k); if (arr.length) out.push({ t: k, arr }); });
+    if (rest.length) out.push({ t: '其他进展', arr: rest });
+    return out;
+  }
+
+  function byMonth(nodes){
+    const map = new Map();
+    nodes.forEach(n => {
+      const k = (n.date || '').slice(0, 7) || '未标注日期';
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(n);
+    });
+    return [...map.entries()].map(([k, arr]) => ({ t: k === '未标注日期' ? k : k.slice(0,4) + '.' + k.slice(5,7), arr }));
+  }
+
+  function gen(ev, mode){
+    const root = { id: 'root', t: ev.title || '未命名事件', note: '', ch: [] };
+    const meta = [(ev.category || '未分类'), ds(ev.start) + ' 起' + (ev.end ? ' → ' + ds(ev.end) : ' · 进行中'), (ev.nodes || []).length + ' 个节点'];
+    if (ev.desc) meta.push(clip(ev.desc, 90));
+    if (ev.result) meta.push('结果：' + clip(ev.result, 70));
+    root.note = meta.join(' · ');
+
+    const nodes = (ev.nodes || []).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : ((a.sequence || 0) - (b.sequence || 0))));
+
+    /* 目标分支 */
+    const goals = nodes.filter(n => n.goal && flat(n.goal));
+    if (goals.length){
+      root.ch.push({ id: 'g', t: '下阶段目标 · ' + goals.length, note: '', ch: goals.map((n, i) => ({ id: 'g' + i, t: '目标：' + clip(n.goal, 34), note: ds(n.date) + ' ' + (n.title || '') + '\n' + n.goal, ch: [] })) });
+    }
+
+    /* 主题 / 月份分支（主体） */
+    let groups = mode === 'date' ? byMonth(nodes) : cluster(nodes);
+    if (mode !== 'date' && groups.length < 2 && nodes.length > 2) groups = byMonth(nodes);
+    if (!groups.length && nodes.length) groups.push({ t: '全部进展', arr: nodes });
+    groups.forEach((g, gi) => {
+      const b = { id: 'g' + gi + 'x', t: g.t, note: g.arr.length + ' 个节点', ch: [] };
+      g.arr.forEach((n, ni) => b.ch.push(nodeBranch(n, b.id + '_' + ni)));
+      root.ch.push(b);
+    });
+
+    /* 计划分支 */
+    const plans = ev.plans || [];
+    if (plans.length){
+      const pb = { id: 'p', t: '计划安排 · ' + plans.length, note: '', ch: [] };
+      [['day','日计划'],['week','周计划'],['month','月计划']].forEach(([sc, nm]) => {
+        const arr = plans.filter(p => (p.scope || 'day') === sc);
+        if (!arr.length) return;
+        pb.ch.push({ id: 'p' + sc, t: nm + ' · ' + arr.length, note: '', ch: arr.map((p, i) => ({
+          id: 'p' + sc + i,
+          t: (p.date ? ds(p.date) + ' ' : '') + p.title + (p.to ? '（每日至 ' + ds(p.to) + '）' : '') + (p.done ? ' ✓' : ''),
+          note: p.to ? '每日重复 ' + ds(p.date) + ' – ' + ds(p.to) : (p.date ? ds(p.date) : '未安排'),
+          ch: []
+        })) });
+      });
+      if (pb.ch.length) root.ch.push(pb);
+    }
+
+    /* 附件分支 */
+    if ((ev.att || []).length){
+      root.ch.push({ id: 'a', t: '附件 · ' + ev.att.length, note: '', ch: ev.att.map((a, i) => ({ id: 'a' + i, t: a.name, note: [a.url, a.note].filter(Boolean).join('\n'), ch: [] })) });
+    }
+
+    /* 关联事件分支 */
+    const rel = (typeof LINKS !== 'undefined' ? LINKS : []).filter(l => l.a === ev.id || l.b === ev.id);
+    if (rel.length){
+      root.ch.push({ id: 'r', t: '关联事件 · ' + rel.length, note: '', ch: rel.map((l, i) => {
+        const other = l.a === ev.id ? l.b : l.a;
+        const oe = findLive(other);
+        return { id: 'r' + i, t: (oe ? oe.title : '（已删除）') + (l.label ? '（' + clip(l.label, 12) + '）' : ''), note: l.label || '', ch: [] };
+      }) });
+    }
+
+    return { v: 1, mode: mode === 'date' ? 'date' : 'theme', edited: false, src: srcKey(ev), at: Date.now(), root };
+  }
+
+  function srcKey(ev){ return [ (ev.nodes || []).length, (ev.plans || []).length, (ev.att || []).length ].join('|'); }
+
+  /* ---------- 2. 测量与布局 ---------- */
+  function wrap(text, font, maxW){
+    const chars = [...String(text == null ? '' : text)], lines = [];
+    let cur = '';
+    chars.forEach(ch => {
+      if (ch === '\n'){ lines.push(cur); cur = ''; return; }
+      const test = cur + ch;
+      if (cur && tw(test, font) > maxW){ lines.push(cur); cur = ch; } else cur = test;
+    });
+    if (cur || !lines.length) lines.push(cur);
+    if (lines.length > 4){ lines.length = 4; lines[3] = lines[3].slice(0, Math.max(2, lines[3].length - 1)) + '…'; }
+    return lines;
+  }
+
+  function measure(n, d){
+    const font = FONT[Math.min(d, 2)];
+    n._l = wrap(n.t, font, MAXW[Math.min(d, 2)]);
+    const w = Math.max(...n._l.map(l => tw(l, font))) + PADX * 2 + ((n.ch && n.ch.length && !n.collapsed) ? 14 : 0);
+    n._w = Math.max(d === 0 ? 128 : 54, Math.ceil(w));
+    n._h = n._l.length * LH + PADY * 2;
+    n._font = font; (n._kids = n.ch || []).forEach(c => measure(c, d + 1));
+  }
+
+  function calcH(n){
+    if (n.collapsed || !n._kids.length) return (n._h2 = n._h);
+    let h = 0;
+    n._kids.forEach((c, i) => { h += calcH(c) + (i ? VGAP : 0); });
+    return (n._h2 = Math.max(n._h, h));
+  }
+
+  function place(n, dir, edgeX, top){
+    n._x = dir > 0 ? edgeX : edgeX - n._w;
+    n._y = top + (n._h2 - n._h) / 2;
+    if (n.collapsed || !n._kids.length) return;
+    const total = n._kids.reduce((s, c, i) => s + c._h2 + (i ? VGAP : 0), 0);
+    let acc = top + (n._h2 - total) / 2;
+    n._kids.forEach(c => {
+      place(c, dir, dir > 0 ? n._x + n._w + HGAP : n._x - HGAP, acc);
+      acc += c._h2 + VGAP;
+    });
+  }
+
+  function layout(root){
+    measure(root, 0);
+    calcH(root);
+    root._x = -root._w / 2; root._y = -root._h / 2;
+    const kids = root._kids || [];
+    const half = Math.ceil(kids.length / 2);
+    const side = (arr, dir) => {
+      const total = arr.reduce((s, c, i) => s + c._h2 + (i ? VGAP : 0), 0);
+      let acc = -total / 2;
+      arr.forEach(c => {
+        place(c, dir, dir > 0 ? root._x + root._w + HGAP : root._x - HGAP, acc);
+        acc += c._h2 + VGAP;
+      });
+    };
+    side(kids.slice(0, half), 1);
+    side(kids.slice(half), -1);
+  }
+
+  /* ---------- 3. 会话状态 ---------- */
+  const S = { ev: null, mm: null, view: { k: 1, tx: 0, ty: 0 }, sel: null, undo: [], redo: [], hit: '', dragging: null, panning: null, docBound: false };
+
+  const card = () => document.querySelector('#modal .modal-card.mm');
+  const stage = () => document.querySelector('.mmstage');
+  const svgG = () => document.querySelector('.mmstage g.mmroot');
+
+  function apply(){
+    const g = svgG(); if (!g) return;
+    g.setAttribute('transform', `translate(${S.view.tx.toFixed(2)},${S.view.ty.toFixed(2)}) scale(${S.view.k.toFixed(3)})`);
+    const zv = document.querySelector('.mmzoom .zk'); if (zv) zv.textContent = Math.round(S.view.k * 100) + '%';
+  }
+
+  function fit(){
+    const st = stage(); if (!st) return;
+    const all = [];
+    (function walk(n){ n._x != null && all.push(n); (n._kids || []).forEach(walk); })(S.mm.root);
+    if (!all.length) return;
+    const minX = Math.min(...all.map(n => n._x)), maxX = Math.max(...all.map(n => n._x + n._w));
+    const minY = Math.min(...all.map(n => n._y)), maxY = Math.max(...all.map(n => n._y + n._h));
+    const W = st.clientWidth || 1100, H = st.clientHeight || 620;
+    const k = Math.min(1.4, (W - 70) / Math.max(1, maxX - minX), (H - 70) / Math.max(1, maxY - minY));
+    S.view.k = Math.max(0.2, k);
+    S.view.tx = W / 2 - S.view.k * (minX + maxX) / 2;
+    S.view.ty = H / 2 - S.view.k * (minY + maxY) / 2;
+    apply();
+  }
+
+  function draw(){
+    const g = svgG(); if (!g) return;
+    const root = S.mm.root;
+    const col = S.ev ? S.ev.color : '#8C867B';
+    const edges = [], boxes = [];
+    (function walk(n, d, branchCol){
+      const c = branchCol || col;
+      (n._kids || []).forEach((k, i) => {
+        if (n.collapsed) return;
+        const kc = d === 0 ? (PALETTE[(i + 2) % PALETTE.length]) : c;
+        const x1 = k._x > n._x ? n._x + n._w : n._x;
+        const x2 = k._x > n._x ? k._x : k._x + k._w;
+        const y1 = n._y + n._h / 2, y2 = k._y + k._h / 2, mx = (x1 + x2) / 2;
+        edges.push(`<path class="mme" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" stroke="${d === 0 ? kc : '#CFC6B4'}" style="opacity:${d === 0 ? .85 : .8}"></path>`);
+        walk(k, d + 1, kc);
+      });
+      boxes.push(boxHTML(n, d, c));
+    })(root, 0, col);
+    g.innerHTML = edges.join('') + boxes.join('');
+    apply();
+  }
+
+  function boxHTML(n, d, col){
+    const sel = S.sel === n.id ? ' sel' : '';
+    const hit = S.hit && (flat(n.t) + ' ' + flat(n.note)).toLowerCase().indexOf(S.hit.toLowerCase()) >= 0 ? ' hit' : '';
+    const x = n._x, y = n._y, w = n._w, h = n._h;
+    const r = d === 0 ? 9 : 7;
+    let fill, stroke, tc, tweight;
+    if (d === 0){ fill = col; stroke = col; tc = '#fff'; }
+    else if (d === 1){ fill = '#fff'; stroke = col; tc = '#2E2A24'; }
+    else { fill = 'rgba(255,255,255,.78)'; stroke = '#DCD5C6'; tc = '#5A544B'; }
+    const txt = n._l.map((l, i) => `<tspan x="${x + PADX}" dy="${i ? LH : 0}">${escH(l)}</tspan>`).join('');
+    const kids = n._kids || [];
+    const tog = kids.length ? (n.collapsed
+      ? `<g class="mmtoggle" data-tog="${n.id}"><circle cx="${x + w + 9}" cy="${y + h / 2}" r="7.5" fill="#fff" stroke="${stroke}"></circle><text x="${x + w + 9}" y="${y + h / 2 + 3.4}" text-anchor="middle" font-size="9" fill="#5A544B">${kids.length}</text></g>`
+      : `<g class="mmtoggle" data-tog="${n.id}"><circle cx="${x + w + 9}" cy="${y + h / 2}" r="6" fill="#fff" stroke="${stroke}" opacity=".0"></circle><text x="${x + w + 9}" y="${y + h / 2 + 3.2}" text-anchor="middle" font-size="9" fill="#B5AD9E">−</text></g>`) : '';
+    return `<g class="mmn${sel}${hit}" data-nid="${n.id}"><title>${escH(flat(n.t) + (n.note ? '\n' + flat(n.note) : ''))}</title>
+      <rect class="mmrect" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${d === 2 ? 1 : 1.3}"></rect>
+      <text class="mmt" x="${x + PADX}" y="${y + PADY + LH / 2}" fill="${tc}" font-size="${d === 0 ? 14 : d === 1 ? 12.5 : 12}" font-weight="${d <= 1 ? 600 : 400}">${txt}</text>
+      ${tog}</g>`;
+  }
+
+  function renderAll(){ layout(S.mm.root); draw(); }
+
+  /* ---------- 4. 数据操作 ---------- */
+  const cloneMM = mm => JSON.parse(JSON.stringify(mm, (k, v) => (k.charAt(0) === '_' ? undefined : v)));
+  function snapshot(){ S.undo.push(cloneMM(S.mm)); if (S.undo.length > 60) S.undo.shift(); S.redo = []; }
+  function save(edited){
+    if (edited) S.mm.edited = true;
+    S.mm.src = S.ev ? srcKey(S.ev) : S.mm.src;
+    if (isReadOnly()) return;
+    Actions.setMind(S.ev.id, cloneMM(S.mm));
+  }
+
+  function find(root, id){
+    let hit = null;
+    (function walk(n, p){ if (hit) return; if (n.id === id){ hit = { n, p }; return; } (n._kids || n.ch || []).forEach(c => walk(c, n)); })(root, null);
+    return hit;
+  }
+
+  function after(){ renderAll(); save(true); }
+
+  function addChild(parentId, text){
+    snapshot();
+    const hit = find(S.mm.root, parentId); if (!hit) return;
+    const n = hit.n; n.collapsed = false;
+    const c = { id: nid(), t: text || '新分支', note: '', ch: [] };
+    (n.ch = n.ch || []).push(c);
+    S.sel = c.id; after(); editNode(c.id, 't');
+  }
+  function addSibling(nodeId){
+    const hit = find(S.mm.root, nodeId); if (!hit || !hit.p) return;
+    snapshot();
+    const arr = hit.p.ch, i = arr.indexOf(hit.n);
+    const c = { id: nid(), t: '新分支', note: '', ch: [] };
+    arr.splice(i + 1, 0, c);
+    S.sel = c.id; after(); editNode(c.id, 't');
+  }
+  function delNode(nodeId){
+    const hit = find(S.mm.root, nodeId); if (!hit) return;
+    if (!hit.p){ UI.toast('根节点不能删'); return; }
+    snapshot();
+    const arr = hit.p.ch; arr.splice(arr.indexOf(hit.n), 1);
+    S.sel = hit.p.id; after();
+  }
+  function toggle(nodeId){
+    const hit = find(S.mm.root, nodeId); if (!hit || !(hit.n.ch || []).length) return;
+    hit.n.collapsed = !hit.n.collapsed; renderAll(); save(true);
+  }
+  function collapseAll(){
+    (function walk(n, d){ if (d >= 2 && (n.ch || []).length) n.collapsed = true; (n.ch || []).forEach(c => walk(c, d + 1)); })(S.mm.root, 0);
+    renderAll(); save(true);
+  }
+  function expandAll(){
+    (function walk(n){ n.collapsed = false; (n.ch || []).forEach(walk); })(S.mm.root);
+    renderAll(); save(true);
+  }
+  function move(nodeId, targetId){
+    const a = find(S.mm.root, nodeId), b = find(S.mm.root, targetId);
+    if (!a || !b || !a.p || a.n === b.n) return false;
+    let p = b.n; while (p){ if (p === a.n) return false; p = p === S.mm.root ? null : (find(S.mm.root, p.id) || {}).p; }
+    snapshot();
+    a.p.ch.splice(a.p.ch.indexOf(a.n), 1);
+    b.n.ch = b.n.ch || []; b.n.ch.push(a.n); b.n.collapsed = false;
+    after(); return true;
+  }
+
+  /* ---------- 5. 就地编辑 ---------- */
+  function editNode(nodeId, field){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    const hit = find(S.mm.root, nodeId); if (!hit) return;
+    const st = stage(), g = svgG(); if (!st || !g) return;
+    const n = hit.n, k = S.view.k;
+    const x = S.view.tx + n._x * k, y = S.view.ty + n._y * k;
+    const old = document.querySelector('.mmedit'); if (old) old.remove();
+    const ta = document.createElement('textarea');
+    ta.className = 'mmedit';
+    ta.value = field === 'note' ? (n.note || '') : (n.t || '');
+    ta.style.left = Math.max(4, x - 2) + 'px';
+    ta.style.top = Math.max(4, y - 2) + 'px';
+    ta.style.width = Math.max(140, Math.min(420, n._w * k + 40)) + 'px';
+    ta.style.height = Math.max(30, n._h * k + 6) + 'px';
+    st.appendChild(ta); ta.focus(); ta.select();
+    const done = ok => {
+      if (!ta.parentNode) return;
+      const v = ta.value.trim();
+      if (ok && v !== (field === 'note' ? (n.note || '') : (n.t || ''))){
+        snapshot();
+        if (field === 'note') n.note = v.slice(0, 600); else n.t = v.slice(0, 80) || '新分支';
+        renderAll(); save(true);
+      } else { renderAll(); }
+      ta.remove();
+    };
+    ta.onkeydown = e => {
+      e.stopPropagation();
+      if (e.key === 'Escape'){ e.preventDefault(); done(false); }
+      else if (e.key === 'Enter' && !e.shiftKey && field !== 'note'){ e.preventDefault(); done(true); }
+      else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)){ e.preventDefault(); done(true); }
+    };
+    ta.onblur = () => done(true);
+  }
+
+  /* ---------- 6. 交互 ---------- */
+  function bind(){
+    const st = stage(); if (!st) return;
+    st.addEventListener('wheel', e => {
+      e.preventDefault();
+      const r = st.getBoundingClientRect();
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      const k2 = Math.min(2.4, Math.max(0.2, S.view.k * Math.exp(-e.deltaY * 0.0016)));
+      const f = k2 / S.view.k;
+      S.view.tx = mx - (mx - S.view.tx) * f;
+      S.view.ty = my - (my - S.view.ty) * f;
+      S.view.k = k2; apply();
+    }, { passive: false });
+
+    st.addEventListener('pointerdown', e => {
+      const tog = e.target.closest('[data-tog]');
+      if (tog){ e.preventDefault(); toggle(tog.dataset.tog); return; }
+      const nodeEl = e.target.closest('[data-nid]');
+      if (nodeEl){
+        S.sel = nodeEl.dataset.nid;
+        S.dragging = { id: nodeEl.dataset.nid, x: e.clientX, y: e.clientY, moved: false };
+        st.setPointerCapture && st.setPointerCapture(e.pointerId);
+      } else {
+        S.panning = { x: e.clientX, y: e.clientY, tx: S.view.tx, ty: S.view.ty };
+        st.classList.add('panning');
+        S.sel = null;
+      }
+      draw();
+    });
+
+    st.addEventListener('pointermove', e => {
+      if (S.panning){
+        S.view.tx = S.panning.tx + (e.clientX - S.panning.x);
+        S.view.ty = S.panning.ty + (e.clientY - S.panning.y);
+        apply(); return;
+      }
+      if (!S.dragging) return;
+      if (!S.dragging.moved && Math.hypot(e.clientX - S.dragging.x, e.clientY - S.dragging.y) > 5){
+        if (isReadOnly()){ S.dragging = null; return; }
+        S.dragging.moved = true;
+      }
+      if (!S.dragging.moved) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const over = el && el.closest ? el.closest('[data-nid]') : null;
+      st.querySelectorAll('.mmn.drop').forEach(n => n.classList.remove('drop'));
+      if (over && over.dataset.nid !== S.dragging.id) over.classList.add('drop');
+      const g = svgG();
+      if (g && S.dragging) g.style.opacity = '1';
+      const src = st.querySelector(`[data-nid="${S.dragging.id}"]`);
+      if (src) src.style.opacity = '.45';
+    });
+
+    st.addEventListener('pointerup', e => {
+      st.classList.remove('panning');
+      const pan = S.panning; S.panning = null;
+      const dr = S.dragging; S.dragging = null;
+      const src = st.querySelectorAll('.mmn'); src.forEach(n => { n.style.opacity = ''; n.classList.remove('drop'); });
+      if (!dr || pan) return;
+      if (!dr.moved){ return; }
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const over = el && el.closest ? el.closest('[data-nid]') : null;
+      if (over && over.dataset.nid !== dr.id){
+        if (!move(dr.id, over.dataset.nid)) UI.toast('不能把一个分支拖进它自己的子节点');
+      } else { renderAll(); }
+    });
+
+    st.addEventListener('dblclick', e => {
+      const nodeEl = e.target.closest('[data-nid]');
+      if (nodeEl){ e.preventDefault(); editNode(nodeEl.dataset.nid, 't'); }
+    });
+    st.addEventListener('contextmenu', e => {
+      const nodeEl = e.target.closest('[data-nid]');
+      if (!nodeEl) return;
+      e.preventDefault();
+      const hit = find(S.mm.root, nodeEl.dataset.nid); if (!hit) return;
+      S.sel = hit.n.id;
+      const menu = document.querySelector('#mmMenu');
+      const canDel = !!hit.p;
+      menu.innerHTML = `<button data-mact="child">新建子节点</button>
+        <button data-mact="sib" ${hit.p ? '' : 'disabled'}>新建同级</button>
+        <button data-mact="rename">重命名</button>
+        <button data-mact="note">编辑备注</button>
+        <button data-mact="fold">${hit.n.collapsed ? '展开' : '折叠'}</button>
+        ${canDel ? '<button data-mact="del" class="del">删除分支</button>' : ''}`;
+      menu.style.left = Math.min(window.innerWidth - 150, e.clientX) + 'px';
+      menu.style.top = Math.min(window.innerHeight - 190, e.clientY) + 'px';
+      menu.classList.add('open');
+      menu.dataset.target = hit.n.id;
+      draw();
+    });
+    document.addEventListener('click', e => {
+      const menu = document.querySelector('#mmMenu');
+      if (menu && menu.classList.contains('open') && !e.target.closest('#mmMenu')) menu.classList.remove('open');
+    });
+
+    const menu = document.querySelector('#mmMenu');
+    menu.onclick = e => {
+      const b = e.target.closest('[data-mact]'); if (!b) return;
+      const id = menu.dataset.target;
+      menu.classList.remove('open');
+      const act = b.dataset.mact;
+      if (act === 'child') addChild(id, '');
+      else if (act === 'sib') addSibling(id);
+      else if (act === 'rename') editNode(id, 't');
+      else if (act === 'note') editNode(id, 'note');
+      else if (act === 'fold') toggle(id);
+      else if (act === 'del') delNode(id);
+    };
+
+    st.addEventListener('keydown', e => e.stopPropagation());
+    if (!S.docBound){ S.docBound = true; document.addEventListener('keydown', onKey); }
+  }
+
+  function onKey(e){
+    if (!document.querySelector('.mmstage')) return;
+    if (e.target && ['TEXTAREA', 'INPUT'].includes(e.target.tagName)) return;
+    if (!S.sel) return;
+    if (isReadOnly() && ['Tab', 'Enter', 'Delete', 'Backspace', 'F2'].includes(e.key)) return;
+    if (e.key === 'Tab'){ e.preventDefault(); addChild(S.sel, ''); }
+    else if (e.key === 'Enter'){ e.preventDefault(); addSibling(S.sel); }
+    else if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); delNode(S.sel); }
+    else if (e.key === 'F2'){ e.preventDefault(); editNode(S.sel, 't'); }
+    else if (e.key === ' '){ e.preventDefault(); toggle(S.sel); }
+    else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); undo(); }
+  }
+
+  function undo(){
+    if (!S.undo.length){ UI.toast('没有可撤销的操作'); return; }
+    S.redo.push(cloneMM(S.mm));
+    const prev = S.undo.pop();
+    S.ev.mm = prev; S.mm = prev; S.sel = null;
+    renderAll(); save(true);
+  }
+  function redo(){
+    if (!S.redo.length) return;
+    S.undo.push(cloneMM(S.mm));
+    const nx = S.redo.pop();
+    S.ev.mm = nx; S.mm = nx;
+    renderAll(); save(true);
+  }
+
+  /* ---------- 7. 导出 ---------- */
+  function exportPNG(){
+    const st = stage(); if (!st) return;
+    const all = [];
+    (function walk(n){ all.push(n); (n._kids || []).forEach(walk); })(S.mm.root);
+    const minX = Math.min(...all.map(n => n._x)) - 40, maxX = Math.max(...all.map(n => n._x + n._w)) + 60;
+    const minY = Math.min(...all.map(n => n._y)) - 34, maxY = Math.max(...all.map(n => n._y + n._h)) + 40;
+    const W = Math.ceil(maxX - minX), H = Math.ceil(maxY - minY);
+    const g = svgG().cloneNode(true);
+    g.setAttribute('transform', `translate(${-minX},${-minY})`);
+    const head = `<text x="${16}" y="${22}" font-family="sans-serif" font-size="12" fill="#A79F90">时迹 · ${escH(S.ev ? S.ev.title : '')} 思维导图 · ${new Date().toLocaleDateString('zh-CN')}</text>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#FBF8F2"/>${head}<g>${g.innerHTML}</g></svg>`;
+    const img = new Image();
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      const s = 2; c.width = W * s; c.height = H * s;
+      const cx2 = c.getContext('2d');
+      cx2.scale(s, s); cx2.fillStyle = '#FBF8F2'; cx2.fillRect(0, 0, W, H);
+      cx2.drawImage(img, 0, 0);
+      c.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = '思维导图-' + (S.ev ? S.ev.title : 'timeflow') + '.png';
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        UI.toast('已导出 PNG（' + W + '×' + H + '）');
+      }, 'image/png');
+    };
+    img.onerror = () => UI.toast('导出失败，请用「大纲」导出文本');
+    img.src = url;
+  }
+
+  function outline(){
+    const lines = [];
+    (function walk(n, d){ lines.push('  '.repeat(d) + (d ? '- ' : '# ') + flat(n.t) + (n.note ? '  ' + (d ? '（' + clip(n.note, 60) + '）' : '') : '')); (n._kids || []).forEach(c => walk(c, d + 1)); })(S.mm.root, 0);
+    const txt = lines.join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([txt], { type: 'text/markdown;charset=utf-8' }));
+    a.download = '思维导图-' + (S.ev ? S.ev.title : 'timeflow') + '.md';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    UI.toast('已导出 Markdown 大纲');
+  }
+
+  /* ---------- 8. 打开弹窗 ---------- */
+  function shell(){
+    return `<div class="mmwrap">
+      <div class="mmtool">
+        <span class="gp">
+          <button data-mmact="child" title="给选中节点加子分支（Tab）">＋ 子节点</button>
+          <button data-mmact="sib" title="加同级分支（Enter）">＋ 同级</button>
+          <button data-mmact="rename" title="重命名（F2 / 双击）">✎ 改名</button>
+          <button data-mmact="note" title="给节点写备注">备注</button>
+          <button data-mmact="del" title="删除选中分支（Delete）">✕</button>
+        </span>
+        <span class="gp">
+          <button data-mmact="undo" title="撤销（Ctrl+Z）">↶</button>
+          <button data-mmact="redo" title="重做">↷</button>
+          <button data-mmact="foldall" title="只留前两级">折叠</button>
+          <button data-mmact="expandall" title="全部展开">展开</button>
+        </span>
+        <span class="gp">
+          <label class="mmgen">重新生成
+            <select data-mmgen>
+              <option value="theme" ${S.mm.mode !== 'date' ? 'selected' : ''}>按主题</option>
+              <option value="date" ${S.mm.mode === 'date' ? 'selected' : ''}>按月份</option>
+            </select>
+          </label>
+        </span>
+        <span class="gp"><input class="mmsearch" placeholder="搜索节点…"></span>
+        <span class="sp"></span>
+        <button data-mmact="png">导出 PNG</button>
+        <button data-mmact="md">大纲</button>
+      </div>
+      <div class="mmstage">
+        <svg class="mmsvg"><g class="mmroot"></g></svg>
+        <div class="mmhint">滚轮缩放 · 拖空白平移 · 拖节点到别的节点上换父级 · Tab 子节点 · Enter 同级 · F2 改名 · 右键更多</div>
+        <div class="mmzoom"><button data-mmact="zoomout">−</button><span class="zk">100%</span><button data-mmact="zoomin">＋</button><button data-mmact="fit">适应</button></div>
+      </div>
+      <div id="mmMenu" class="mmmenu"></div>
+    </div>`;
+  }
+
+  function bindTool(){
+    const c = card(); if (!c) return;
+    c.querySelectorAll('[data-mmact]').forEach(b => b.onclick = () => {
+      const a = b.dataset.mmact;
+      if (a === 'child'){ if (!S.sel){ UI.toast('先点一个节点'); return; } addChild(S.sel, ''); }
+      else if (a === 'sib'){ if (!S.sel){ UI.toast('先点一个节点'); return; } addSibling(S.sel); }
+      else if (a === 'rename'){ if (!S.sel){ UI.toast('先点一个节点'); return; } editNode(S.sel, 't'); }
+      else if (a === 'note'){ if (!S.sel){ UI.toast('先点一个节点'); return; } editNode(S.sel, 'note'); }
+      else if (a === 'del'){ if (!S.sel){ UI.toast('先点一个节点'); return; } delNode(S.sel); }
+      else if (a === 'undo') undo();
+      else if (a === 'redo') redo();
+      else if (a === 'foldall') collapseAll();
+      else if (a === 'expandall') expandAll();
+      else if (a === 'png') exportPNG();
+      else if (a === 'md') outline();
+      else if (a === 'fit') fit();
+      else if (a === 'zoomin' || a === 'zoomout'){
+        const st = stage(), r = st.getBoundingClientRect();
+        const cx = r.width / 2, cy2 = r.height / 2;
+        const k2 = Math.min(2.4, Math.max(0.2, S.view.k * (a === 'zoomin' ? 1.2 : 0.83)));
+        const f = k2 / S.view.k;
+        S.view.tx = cx - (cx - S.view.tx) * f; S.view.ty = cy2 - (cy2 - S.view.ty) * f; S.view.k = k2; apply();
+      }
+    });
+    const gen = c.querySelector('[data-mmgen]');
+    if (gen) gen.onchange = () => {
+      if (isReadOnly()){ UI.toast('回放只读'); return; }
+      UI.confirmBox('重新生成思维导图', '会按当前节点的最新内容重新生成，之前手动改的结构会被覆盖。', '重新生成', () => {
+        snapshot();
+        S.mm = gen(S.ev, gen2Mode());
+        S.ev.mm = cloneMM(S.mm);
+        S.sel = null; renderAll(); fit(); save(false);
+        UI.toast('已按「' + (S.mm.mode === 'date' ? '月份' : '主题') + '」重新生成');
+      });
+    };
+    function gen2Mode(){ return c.querySelector('[data-mmgen]').value; }
+    const se = c.querySelector('.mmsearch');
+    if (se) se.oninput = () => { S.hit = se.value.trim(); draw(); };
+    if (isReadOnly()) c.querySelectorAll('.mmtool button').forEach(b => { if (['child','sib','rename','note','del'].includes(b.dataset.mmact)) b.disabled = true; });
+  }
+
+  function open(evId){
+    const ev = findLive(evId); if (!ev) return;
+    S.ev = ev; S.view = { k: 1, tx: 0, ty: 0 }; S.sel = 'root'; S.undo = []; S.redo = []; S.hit = '';
+    let mm = ev.mm && ev.mm.root ? cloneMM(ev.mm) : null;
+    if (!mm){ mm = gen(ev, 'theme'); }
+    else if (!mm.edited && mm.src !== srcKey(ev)){ mm = gen(ev, mm.mode === 'date' ? 'date' : 'theme'); }
+    S.mm = mm;
+    UI.open({ title: '思维导图 · ' + escH(ev.title), size: 'mm', okOnly: true, html: shell() });
+    bindTool();
+    renderAll();
+    setTimeout(() => { fit(); bind(); }, 30);
+  }
+
+  return { open, gen, layout, srcKey };
+})();
 /* 关系浮层 */
 const RelPop = (() => {
   let id = null;
@@ -3334,6 +4045,14 @@ const Actions = (() => {
     });
   }
 
+  /* 思维导图：整棵树存回事件（自动生成与手工编辑都走这里） */
+  function setMind(id, mm){
+    const ev = findLive(id); if (!ev) return false;
+    const clean = normMM(mm);
+    if (!clean) return false;
+    return commit(() => { ev.mm = clean; ev.updatedAt = Date.now(); }, { silent: true });
+  }
+
   function attach(kind, id, nodeId, p){
     if (!p || !p.name){ UI.toast('请填写附件名称'); return false; }
     const att = { id: uid('a'), name: p.name, url: p.url || '', note: p.note || '', addedAt: Date.now() };
@@ -3435,7 +4154,7 @@ const Actions = (() => {
   }
 
   return { createEvent, updateEvent, addNode, updateNode, moveNode, deleteNode, createBranch, endEvent, reopen,
-    removeEvent, restoreTrash, setResult, setQuad, addPlan, updatePlan, removePlan, cyclePlan, attach, updateAtt, detach, link, linkNodes, updateLink, unlink,
+    removeEvent, restoreTrash, setResult, setQuad, addPlan, updatePlan, removePlan, cyclePlan, setMind, attach, updateAtt, detach, link, linkNodes, updateLink, unlink,
     replaceAll, mergeImport, clearAll, loadSample };
 })();
 
@@ -4269,6 +4988,8 @@ function showErrors(){
       return;
     }
 
+    const mmBtn = e.target.closest('[data-mm]');
+    if (mmBtn){ MindMap.open(mmBtn.dataset.mm); return; }
     const isoBtn = e.target.closest('[data-iso]');
     if (isoBtn){
       const id = isoBtn.dataset.iso;
@@ -4743,6 +5464,11 @@ window.TF = {
 </script>
 </body>
 </html>
+
+
+
+
+
 
 
 
