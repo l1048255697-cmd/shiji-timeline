@@ -238,6 +238,51 @@ input,textarea,select{font-family:inherit;}
 .mmempty span{font-size:10.5px;color:#B0A895;}
 .mmtool .mmtplhint{font-size:10px;color:#8A6C2F;background:#FBF1D8;border:1px solid #EFE0BC;border-radius:7px;padding:2px 7px;}
 
+/* 工具栏新增项 & 帮助面板 */
+.mmtool .mmex{font-size:10.5px;border:1px solid var(--line);border-radius:7px;padding:3px 4px;background:#fff;color:var(--ink2);font-family:inherit;outline:none;}
+.mmhelp{display:none;position:absolute;right:14px;top:64px;width:330px;background:#fff;border:1px solid var(--line);
+  border-radius:12px;box-shadow:0 18px 40px rgba(30,28,25,.16);z-index:9;overflow:hidden;}
+.mmhelp.open{display:block;}
+.mmhelp .mmhhead{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink);}
+.mmhelp .mmhhead .sp{flex:1;}
+.mmhelp .mmhhead button{font-size:10.5px;color:var(--ink2);background:#fff;border:1px solid var(--line);border-radius:7px;padding:3px 8px;cursor:pointer;font-family:inherit;}
+.mmhelp .mmhbody{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 12px;font-size:10.5px;color:#5A544B;}
+.mmhelp kbd{display:inline-block;font-family:inherit;font-size:9.5px;background:#F4EFE4;border:1px solid #E4DCCB;border-bottom-width:2px;
+  border-radius:5px;padding:0 4px;margin-right:2px;color:#4A453D;}
+
+/* 外观样式面板 */
+.mmstylebox{display:none;position:absolute;right:14px;top:64px;width:250px;background:#fff;border:1px solid var(--line);
+  border-radius:12px;box-shadow:0 18px 40px rgba(30,28,25,.16);z-index:9;overflow:hidden;}
+.mmstylebox.open{display:block;}
+.mmstylebox .mmhbody{display:flex;flex-direction:column;gap:8px;padding:10px 12px;}
+.mmstylebox .row{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#5A544B;}
+.mmstylebox select{font-size:10.5px;border:1px solid var(--line);border-radius:7px;padding:3px 4px;background:#fff;color:var(--ink2);font-family:inherit;outline:none;}
+.mmtool button.on{background:#2C2A27;color:#fff;border-color:#2C2A27;}
+
+/* 深色皮肤下的面板 */
+[data-skin="ink"] .mmtool,[data-skin="ink"] .mmdetail,[data-skin="ink"] .mmstyle,[data-skin="ink"] .mmzoom,[data-skin="ink"] .mmhint{background:rgba(30,32,37,.88);border-color:#3A3E46;color:#C9C4BA;}
+[data-skin="ink"] .mmtool select,[data-skin="ink"] .mmdetail input,[data-skin="ink"] .mmstyle button,[data-skin="ink"] .mmstyle select{background:#252830;border-color:#3A3E46;color:#D8D3C9;}
+[data-skin="ink"] .mmstylebox,[data-skin="ink"] .mmhelp{background:#1F2228;border-color:#3A3E46;color:#C9C4BA;}
+[data-skin="ink"] .mmstylebox select,[data-skin="ink"] .mmstylebox .row,[data-skin="ink"] .mmhelp .mmhbody{background:#252830;border-color:#3A3E46;color:#C9C4BA;}
+[data-skin="ink"] .mmhelp kbd{background:#2C3038;border-color:#3A3E46;color:#D8D3C9;}
+[data-skin="ink"] .mmtool button{background:transparent;border-color:#3A3E46;color:#D8D3C9;}
+[data-skin="ink"] .mmtool button:hover{background:#2C3038;}
+[data-skin="ink"] .mmdetail input{color:#E3DED4;}
+[data-skin="ink"] .mmdetail input::placeholder{color:#8E8A82;}
+[data-skin="ink"] .mmstyle button[data-c]{border-color:#4A4F58;}
+/* 深色皮肤：强制覆盖 */
+[data-skin="ink"] .mmtool button{color:#D8D3C9 !important;border-color:transparent !important;}
+[data-skin="ink"] .mmtool button:hover{background:#2C3038 !important;border-color:#3A3E46 !important;color:#fff !important;}
+[data-skin="ink"] .mmtool .sel{color:#9A958B !important;}
+[data-skin="ink"] .mmtool select,[data-skin="ink"] .mmdetail input,[data-skin="ink"] .mmsearch{background:#252830 !important;border-color:#3A3E46 !important;color:#E3DED4 !important;}
+[data-skin="ink"] .mmdetail input::placeholder,[data-skin="ink"] .mmsearch::placeholder{color:#8E8A82 !important;}
+[data-skin="ink"] .mmdetail,[data-skin="ink"] .mmstyle,[data-skin="ink"] .mmzoom,[data-skin="ink"] .mmcrumb{color:#C9C4BA !important;}
+[data-skin="ink"] .mmstyle label{color:#9A958B !important;}
+.mmhelp{width:392px;}
+.mmhelp .mmhbody{grid-template-columns:1fr 1fr;row-gap:7px;column-gap:14px;}
+.mmhelp .mmhbody>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mmstylebox{width:262px;}
+
 /* ================= 画布 ================= */
 .stage{position:fixed;top:calc(var(--topbar) + var(--lanehdr));left:0;right:0;bottom:0;overflow:auto;overscroll-behavior:contain;}
 .stage::-webkit-scrollbar{width:10px;height:10px;}
@@ -1478,6 +1523,10 @@ const Domain = (() => {
       v: 2, mode,
       layout: ['balance','right','org','fish'].indexOf(m.layout) >= 0 ? m.layout : 'balance',
       density: ['simple','normal','detail'].indexOf(m.density) >= 0 ? m.density : 'normal',
+      edge: ['curve','elbow','straight'].indexOf(m.edge) >= 0 ? m.edge : 'curve',
+      shape: ['round','pill','line'].indexOf(m.shape) >= 0 ? m.shape : 'round',
+      skin: ['paper','cool','warm','ink'].indexOf(m.skin) >= 0 ? m.skin : 'paper',
+      grid: ['dot','grid','none'].indexOf(m.grid) >= 0 ? m.grid : 'dot',
       edited: !!m.edited, src: String(m.src || ''), at: m.at || Date.now(), root
     };
   }
@@ -3179,6 +3228,15 @@ const MindMap = (() => {
   const STOP = new Set(('今天 昨天 明天 完成 继续 开始 整理 添加 记录 一个 这个 那个 进行 相关 基本 改进 优化 以及 可以 已经 然后 就是 还是 没有 问题 内容 方面 部分 事情 时间 一些 很多 每天 今日 一次 之后 因为 所以 如果 我们 他们 自己 现在 目前 还有 但是 不是 这样 那种 一般 需要 主要 通过 找到 做了 一下 有点 感觉 东西 地方 时候 一下 什么 怎么 因为 几 个 条 次 第一 第二 第三 最后 一次 节点 目标 附件 计划 安排 分支 日期 其他 进展 阶段 状态 事件 主题 思维导图 时间线 任务 事项 待办 整理 工具 方法 自动 同步 设置 详情 备注 大纲 结构 上级 下级').split(/\s+/));
   const ICONS = ['','★','☆','✔','✕','❗','❓','⏳','💡','📌','⚠️','🔥','🧩','🎯'];
 
+  /* 皮肤：一套配色同时管画布、连线、子级底色，避免拼色 */
+  const SKINS = {
+    paper: { n:'米白', bg:'#FBF8F2', sub:'#FFFFFF', sub2:'#FFFDF7', edge:'#CFC6B4', line:'#DCD5C6', ink:'#2E2A24', ink2:'#4A453D', ink3:'#6E675C', dot:'#DED7C7' },
+    cool:  { n:'雾蓝', bg:'#F2F5F7', sub:'#FFFFFF', sub2:'#F8FBFC', edge:'#AEBEC7', line:'#CBD8DE', ink:'#1E2B34', ink2:'#33454F', ink3:'#5C7079', dot:'#CFDBE1' },
+    warm:  { n:'暖砂', bg:'#F8F0E3', sub:'#FFFBF3', sub2:'#FFF7E8', edge:'#D8C1A0', line:'#E4D5BE', ink:'#3B2E20', ink2:'#55442F', ink3:'#7A6851', dot:'#E2D2B8' },
+    ink:   { n:'墨夜', bg:'#212329', sub:'#2C2F36', sub2:'#272A31', edge:'#4B5058', line:'#3C4048', ink:'#F2EEE6', ink2:'#E3DED4', ink3:'#B9B4A9', dot:'#3A3E46' }
+  };
+  const SK = () => SKINS[(S.mm && S.mm.skin) || 'paper'] || SKINS.paper;
+
   let ctx = null;
   const tw = (t, f) => { if (!ctx){ ctx = document.createElement('canvas').getContext('2d'); } ctx.font = f; return ctx.measureText(t).width; };
 
@@ -3226,7 +3284,8 @@ const MindMap = (() => {
 
   /* 空白导图：根节点=事件标题，其余全部手画 */
   function blank(ev){
-    return { v: 2, mode: 'theme', layout: 'balance', density: 'normal', edited: true, src: '',
+    return { v: 2, mode: 'theme', layout: 'balance', density: 'normal', edge: 'curve', shape: 'round',
+      skin: 'paper', grid: 'dot', edited: true, src: '',
       at: Date.now(), root: { id: 'root', kind: 'root', t: ev.title || '未命名事件', ch: [] } };
   }
 
@@ -3246,7 +3305,7 @@ const MindMap = (() => {
 
   /* ================= 2. 会话状态 ================= */
   const S = { ev: null, mm: null, view: { k: 1, tx: 0, ty: 0 }, sel: null, multi: new Set(), undo: [], redo: [],
-              hit: '', hits: [], hi: -1, dragging: null, panning: null, docBound: false, focus: null, rt: {}, rp: {} };
+              hit: '', hits: [], hi: -1, dragging: null, panning: null, docBound: false, focus: null, rt: {}, rp: {}, clip: null };
 
   const card = () => document.querySelector('#modal .modal-card.mm');
   const stage = () => document.querySelector('.mmstage');
@@ -3501,8 +3560,11 @@ const MindMap = (() => {
 
   function edgeFor(p, k){
     const mode = (S._root && S._root._mode) || 'h';
+    const style = (S.mm && S.mm.edge) || 'curve';
     if (mode === 'v'){
       const x1 = p._x + p._w / 2, y1 = p._y + p._h, x2 = k._x + k._w / 2, y2 = k._y, my = (y1 + y2) / 2;
+      if (style === 'straight') return { d: `M${x1},${y1} L${x2},${y2}`, vs: true };
+      if (style === 'elbow') return { d: `M${x1},${y1} L${x1},${my} L${x2},${my} L${x2},${y2}`, vs: true };
       return { d: `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`, vs: true };
     }
     if (mode === 'f'){
@@ -3513,6 +3575,8 @@ const MindMap = (() => {
     const x1 = k._x > p._x ? p._x + p._w : p._x;
     const x2 = k._x > p._x ? k._x : k._x + k._w;
     const y1 = p._y + p._h / 2, y2 = k._y + k._h / 2, mx = (x1 + x2) / 2;
+    if (style === 'straight') return { d: `M${x1},${y1} L${x2},${y2}` };
+    if (style === 'elbow') return { d: `M${x1},${y1} H${mx} V${y2} H${x2}` };
     return { d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}` };
   }
 
@@ -3521,26 +3585,41 @@ const MindMap = (() => {
     const hcls = S.hit && flat(n.t).indexOf(S.hit) >= 0 ? ' hit' : '';
     const cur = S.hits[S.hi] === n.id ? ' hitcur' : '';
     const { _x: x, _y: y, _w: w, _h: h } = n;
-    const r = d === 0 ? 9 : d >= 3 ? 5 : 7;
-    let fill, stroke, tc, fw;
+    const sk = SK(), shape = (S.mm && S.mm.shape) || 'round';
+    const r = shape === 'pill' ? h / 2 : shape === 'line' ? 0 : (d === 0 ? 9 : d >= 3 ? 5 : 7);
+    let fill, stroke, tc, fw, sw = 1.35;
     if (d === 0){ fill = n.color || col; stroke = fill; tc = '#fff'; fw = 600; }
-    else if (d === 1){ fill = n.color || '#fff'; stroke = n.color || col; tc = n.color ? '#fff' : '#2E2A24'; fw = 600; }
-    else if (d === 2){ fill = 'rgba(255,255,255,.8)'; stroke = '#DCD5C6'; tc = '#4A453D'; fw = 400; }
-    else { fill = 'rgba(255,255,255,.55)'; stroke = '#E4DED0'; tc = '#6E675C'; fw = 400; }
+    else if (d === 1){
+      fill = n.color || sk.sub; stroke = n.color || col; tc = n.color ? '#fff' : sk.ink; fw = 600;
+    } else if (d === 2){ fill = sk.sub; stroke = sk.line; tc = sk.ink2; fw = 400; }
+    else { fill = shape === 'line' ? 'none' : sk.sub2; stroke = sk.line; tc = sk.ink3; fw = 400; }
+    if (shape === 'line'){ fill = 'none'; sw = d === 0 ? 0 : 1; }
     const txt = n._l.map((l, i) => `<tspan x="${x + PADX}" dy="${i ? n._lh : 0}">${escH(l)}</tspan>`).join('');
     const kids = n.kids.length;
-    const tog = kids ? `<g class="mmtoggle" data-tog="${n.id}"><circle cx="${x + w + 9}" cy="${y + h / 2}" r="${n.collapsed ? 7.5 : 6}" fill="#fff" stroke="${n.collapsed ? stroke : '#DCD5C6'}"></circle><text x="${x + w + 9}" y="${y + h / 2 + 3.2}" text-anchor="middle" font-size="9" fill="${n.collapsed ? '#5A544B' : '#B5AD9E'}">${n.collapsed ? kids : '−'}</text></g>` : '';
-    const ro = false;
-    const tip = escH(flat(n.t) + (n.note ? '\n' + clip(n.note, 300) : '') + (ro ? '\n（内容来自时间线，双击会提示去节点里改）' : ''));
-    return `<g class="mmn${selCls}${hcls}${cur}" data-nid="${n.id}" data-auto="${n.auto ? 1 : 0}" data-lock="${ro ? 1 : 0}"><title>${tip}</title>
-      <rect class="mmrect" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${d >= 3 ? 1 : 1.35}"></rect>
+    const tog = kids ? `<g class="mmtoggle" data-tog="${n.id}"><circle cx="${x + w + 9}" cy="${y + h / 2}" r="${n.collapsed ? 7.5 : 6}" fill="${sk.sub}" stroke="${n.collapsed ? stroke : sk.line}"></circle><text x="${x + w + 9}" y="${y + h / 2 + 3.2}" text-anchor="middle" font-size="9" fill="${n.collapsed ? sk.ink2 : sk.ink3}">${n.collapsed ? kids : '−'}</text></g>` : '';
+    const tip = escH(flat(n.t) + (n.note ? '\n' + clip(n.note, 300) : ''));
+    return `<g class="mmn${selCls}${hcls}${cur}" data-nid="${n.id}" data-auto="${n.auto ? 1 : 0}"><title>${tip}</title>
+      <rect class="mmrect" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"></rect>
       <text class="mmt" x="${x + PADX}" y="${y + PADY + n._lh / 2 + 1}" fill="${tc}" font-size="${[14,12.5,12,11.5,11][Math.min(d,4)]}" font-weight="${fw}">${txt}</text>
       ${tog}</g>`;
+  }
+
+  /* 画布皮：底色、网格、连线颜色都跟着皮肤走 */
+  function paint(){
+    const st = stage(); if (!st) return;
+    const sk = SK(), grid = (S.mm && S.mm.grid) || 'dot';
+    st.style.background = sk.bg;
+    if (grid === 'dot') st.style.backgroundImage = `radial-gradient(circle, ${sk.dot} 1px, transparent 1px)`;
+    else if (grid === 'grid') st.style.backgroundImage = `linear-gradient(${sk.dot} 1px, transparent 1px), linear-gradient(90deg, ${sk.dot} 1px, transparent 1px)`;
+    else st.style.backgroundImage = 'none';
+    st.style.backgroundSize = grid === 'grid' ? '26px 26px' : '22px 22px';
+    const _c = card(); if (_c) _c.dataset.skin = (S.mm && S.mm.skin) || 'paper';
   }
 
   function draw(){
     const g = svgG(); if (!g) return;
     const root = S._root; if (!root) return;
+    const sk = SK();
     const col = S.ev ? (S.ev.color || '#8C867B') : '#8C867B';
     const edges = [], boxes = [];
     const fish = root._mode === 'f';
@@ -3549,15 +3628,16 @@ const MindMap = (() => {
       n.kids.forEach((k, i) => {
         const kc = d === 0 ? PALETTE[(i + 2) % PALETTE.length] : c;
         const e = edgeFor(n, k);
-        edges.push(`<path class="mme${e.vs ? ' mme-v' : ''}" d="${e.d}" stroke="${d === 0 ? kc : '#CFC6B4'}" style="opacity:${d === 0 ? .9 : .75}"></path>`);
+        edges.push(`<path class="mme${e.vs ? ' mme-v' : ''}" d="${e.d}" stroke="${d === 0 ? kc : sk.edge}" style="opacity:${d === 0 ? .9 : .8}"></path>`);
         walk(k, d + 1, kc);
       });
       boxes.push(boxHTML(n, d, c));
     })(root, 0, col);
     if (fish && root._spine){
-      edges.unshift(`<path class="mmspine" d="M${root._spine.x1},0 L${root._spine.x2},0" stroke="#D8D1C2" stroke-width="2"></path>`);
+      edges.unshift(`<path class="mmspine" d="M${root._spine.x1},0 L${root._spine.x2},0" stroke="${sk.edge}" stroke-width="2"></path>`);
     }
     g.innerHTML = edges.join('') + boxes.join('');
+    paint();
     apply();
     syncDetail();
   }
@@ -3660,6 +3740,79 @@ const MindMap = (() => {
     a.p.ch.splice(a.p.ch.indexOf(a.n), 1);
     b.n.ch = b.n.ch || []; b.n.ch.push(a.n); b.n.collapsed = false;
     after(); return true;
+  }
+
+  /* ==== 剪贴板与结构操作：复制 / 剪切 / 粘贴 / 克隆 / 同级排序 / 编号 ==== */
+  const deepClone = n => JSON.parse(JSON.stringify(n, (k, v) => (k.charAt(0) === '_' ? undefined : v)));
+  function reid(n){
+    const o = deepClone(n); o.id = rid();
+    (o.ch || []).forEach(c => { const x = reid(c); Object.assign(c, x); });
+    return o;
+  }
+
+  function copyNode(id){
+    const hit = findStore(id); if (!hit) return false;
+    S.clip = deepClone(hit.n);
+    UI.toast(hit.p ? '已复制「' + clip(hit.n.t, 12) + '」及其子分支' : '已复制整张图');
+    return true;
+  }
+
+  function cutNode(id){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    const hit = findStore(id); if (!hit || !hit.p){ UI.toast('根节点不能剪切'); return; }
+    if (!copyNode(id)) return;
+    snapshot();
+    hit.p.ch.splice(hit.p.ch.indexOf(hit.n), 1);
+    S.sel = hit.p.id; after();
+  }
+
+  function pasteNode(pid){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    if (!S.clip){ UI.toast('剪贴板是空的，先 Ctrl+C 复制一个分支'); return; }
+    const hit = findStore(pid || S.sel || 'root'); if (!hit) return;
+    snapshot();
+    const c = reid(S.clip);
+    hit.n.ch = hit.n.ch || []; hit.n.ch.push(c); hit.n.collapsed = false;
+    S.sel = c.id; after();
+    UI.toast('已粘贴');
+  }
+
+  function dupNode(id){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    const hit = findStore(id); if (!hit || !hit.p){ UI.toast('根节点不能克隆'); return; }
+    snapshot();
+    const i = hit.p.ch.indexOf(hit.n);
+    const c = reid(hit.n);
+    hit.p.ch.splice(i + 1, 0, c);
+    S.sel = c.id; after();
+    UI.toast('已克隆一份');
+  }
+
+  function reorder(id, dir){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    const hit = findStore(id); if (!hit || !hit.p) return false;
+    const arr = hit.p.ch, i = arr.indexOf(hit.n), j = i + dir;
+    if (j < 0 || j >= arr.length){ return false; }
+    snapshot();
+    arr.splice(i, 1); arr.splice(j, 0, hit.n);
+    S.sel = hit.n.id; after(); return true;
+  }
+
+  function numbering(id){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    const hit = findStore(id || S.sel || 'root'); if (!hit) return;
+    if (!(hit.n.ch || []).length){ UI.toast('这个节点还没有子分支'); return; }
+    snapshot();
+    const strip = s => String(s || '').replace(/^\s*\d+(\.\d+)*[.、)．]?\s*/, '');
+    (function w(n, pre){
+      (n.ch || []).forEach((c, i) => {
+        const no = pre + (i + 1);
+        c.t = no + '. ' + strip(c.t);
+        w(c, no + '.');
+      });
+    })(hit.n, '');
+    after();
+    UI.toast('已按层级编号（可撤销）');
   }
 
   function setStyle(field, val){
@@ -3789,13 +3942,14 @@ const MindMap = (() => {
     const g = svgG().cloneNode(true);
     g.setAttribute('transform', `translate(${-minX},${-minY})`);
     const head = `<text x="16" y="24" font-family="sans-serif" font-size="12" fill="#A79F90">时迹 · ${escH(S.ev ? S.ev.title : '')} 思维导图 · ${new Date().toLocaleDateString('zh-CN')}</text>`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#FBF8F2"/>${head}<g>${g.innerHTML}</g></svg>`;
+    const BG = SK().bg;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${BG}"/>${head}<g>${g.innerHTML}</g></svg>`;
     const img = new Image();
     img.onload = () => {
       const c = document.createElement('canvas'), s = 2;
       c.width = W * s; c.height = H * s;
       const cx2 = c.getContext('2d');
-      cx2.scale(s, s); cx2.fillStyle = '#FBF8F2'; cx2.fillRect(0, 0, W, H);
+      cx2.scale(s, s); cx2.fillStyle = BG; cx2.fillRect(0, 0, W, H);
       cx2.drawImage(img, 0, 0);
       c.toBlob(blob => {
         const a = document.createElement('a');
@@ -3817,6 +3971,80 @@ const MindMap = (() => {
     UI.toast('已导出 Markdown 大纲');
   }
 
+  function exportSVG(){
+    if (!S._root) return;
+    const all = allNodes(S._root);
+    const minX = Math.min(...all.map(n => n._x)) - 40, maxX = Math.max(...all.map(n => n._x + n._w)) + 60;
+    const minY = Math.min(...all.map(n => n._y)) - 40, maxY = Math.max(...all.map(n => n._y + n._h)) + 40;
+    const W = Math.ceil(maxX - minX), H = Math.ceil(maxY - minY);
+    const g = svgG().cloneNode(true);
+    g.setAttribute('transform', `translate(${-minX},${-minY})`);
+    const head = `<text x="16" y="24" font-family="sans-serif" font-size="12" fill="#A79F90">时迹 · ${escH(S.ev ? S.ev.title : '')} 思维导图 · ${new Date().toLocaleDateString('zh-CN')}</text>`;
+    const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${SK().bg}"/>${head}<g>${g.innerHTML}</g></svg>`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+    a.download = '思维导图-' + (S.ev ? S.ev.title : 'timeflow') + '.svg';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    UI.toast('已导出 SVG（矢量可放大）');
+  }
+
+  function exportJSON(){
+    const data = { app: 'timeflow-mindmap', v: 2, ev: S.ev ? S.ev.title : '', at: new Date().toISOString(), mm: cloneMM(S.mm) };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' }));
+    a.download = '思维导图-' + (S.ev ? S.ev.title : 'timeflow') + '.json';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    UI.toast('已导出 JSON 备份');
+  }
+
+  function applyImported(obj){
+    const mm = obj && (obj.mm || (obj.root ? obj : null));
+    const clean = mm ? normMMSafe(mm) : null;
+    if (!clean || !clean.root){ UI.toast('这个文件不是有效的导图 JSON'); return; }
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    snapshot();
+    clean.root.id = 'root'; clean.root.kind = 'root';
+    S.mm = clean;
+    if (!flat(S.mm.root.t)) S.mm.root.t = (S.ev && S.ev.title) || '未命名事件';
+    S.sel = 'root'; S.multi.clear(); S.focus = null;
+    renderAll(); fit(); updateCrumb(); save(true);
+    UI.toast('已导入导图（可 Ctrl+Z 撤销）');
+  }
+
+  function normMMSafe(m){
+    try {
+      if (typeof normMM === 'function') return normMM(m);
+    } catch(e){}
+    /* 兜底：只做最小清洗，避免外部文件把结构写坏 */
+    const KINDS = ['root','theme','month','group','node','plan','link','text','eat'];
+    const walk = (n, d) => {
+      if (!n || d > 8) return null;
+      return {
+        id: String(n.id || rid()),
+        kind: KINDS.indexOf(n.kind) >= 0 ? n.kind : 'text',
+        t: String(n.t || '').slice(0, 140),
+        note: String(n.note || '').slice(0, 800),
+        icon: String(n.icon || '').slice(0, 4),
+        color: String(n.color || '').slice(0, 16),
+        collapsed: !!n.collapsed,
+        ch: (Array.isArray(n.ch) ? n.ch : []).map(c => walk(c, d + 1)).filter(Boolean).slice(0, 120)
+      };
+    };
+    const root = walk(m.root, 0); if (!root) return null;
+    const mode = ['theme','date','time'].indexOf(m.mode) >= 0 ? m.mode : 'theme';
+    return {
+      v: 2, mode,
+      layout: ['balance','right','org'].indexOf(m.layout) >= 0 ? m.layout : 'balance',
+      density: ['simple','normal','detail'].indexOf(m.density) >= 0 ? m.density : 'normal',
+      edge: ['curve','elbow','straight'].indexOf(m.edge) >= 0 ? m.edge : 'curve',
+      shape: ['round','pill','line'].indexOf(m.shape) >= 0 ? m.shape : 'round',
+      skin: SKINS[m.skin] ? m.skin : 'paper',
+      grid: ['dot','grid','none'].indexOf(m.grid) >= 0 ? m.grid : 'dot',
+      edited: true, src: '', at: Date.now(), root
+    };
+  }
+
   /* ================= 12. 界面 ================= */
   const TPLS = {
     '5w1h': ['是什么', '为什么重要', '涉及谁', '什么时候', '在哪里', '怎么做'],
@@ -3827,7 +4055,8 @@ const MindMap = (() => {
   const TPLNAME = { '5w1h': '5W1H', 'goal': '目标·障碍·行动', 'diverge': '归纳·发散', 'review': '复盘四问' };
 
   function shell(){
-    const L = S.mm.layout, D = S.mm.density;
+    const L = S.mm.layout, D = S.mm.density, E = S.mm.edge || 'curve', SH = S.mm.shape || 'round',
+          SKN = S.mm.skin || 'paper', G = S.mm.grid || 'dot';
     const opt = (v, cur, t) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`;
     return `<div class="mmwrap">
       <div class="mmtool">
@@ -3847,13 +4076,16 @@ const MindMap = (() => {
         <span class="gp">
           <label class="sel">布局<select data-mmlayout>${opt('balance', L, '双侧')}${opt('right', L, '向右')}${opt('org', L, '向下')}</select></label>
           <label class="sel">密度<select data-mmdensity>${opt('simple', D, '精简')}${opt('normal', D, '标准')}${opt('detail', D, '详细')}</select></label>
+          <button data-mmact="stylebox" title="连线、形状、皮肤、背景">样式</button>
           <label class="sel">模板<select data-mmtpl><option value="">插入到选中…</option>${Object.keys(TPLS).map(k => `<option value="${k}">${TPLNAME[k]}</option>`).join('')}</select></label>
         </span>
         <span class="gp mmsearch-wrap"><input class="mmsearch" placeholder="搜索节点…"><span class="mmcount"></span><button data-mmact="snext" class="mini">↓</button><button data-mmact="sprev" class="mini">↑</button></span>
         <span class="sp"></span>
+        <button data-mmact="number" title="给选中分支加 1 / 1.1 / 1.1.1 序号">编号</button>
         <button data-mmact="clear" title="清空所有分支，只留中心主题">清空</button>
         <button data-mmact="outline">大纲</button>
-        <button data-mmact="png">导出 PNG</button>
+        <select class="mmex" data-mmexport title="导出 / 备份"><option value="">导出…</option><option value="png">PNG 图片</option><option value="svg">SVG 矢量</option><option value="md">Markdown 大纲</option><option value="json">JSON 备份</option><option value="import">导入 JSON…</option></select>
+        <button data-mmact="help" title="快捷键（?）">?</button>
       </div>
       <div class="mmstage">
         <svg class="mmsvg"><g class="mmroot"></g></svg>
@@ -3872,6 +4104,28 @@ const MindMap = (() => {
           <span class="sp"></span><button data-mmact="oapply">应用</button><button data-mmact="oclose">关闭</button></div>
         <textarea spellcheck="false"></textarea>
       </div>
+      <div class="mmstylebox">
+        <div class="mmhhead"><b>外观样式</b><span class="sp"></span><button data-mmact="stylebox">收起</button></div>
+        <div class="mmhbody">
+          <label class="row">连线<select data-mmedge>${opt('curve', E, '曲线')}${opt('elbow', E, '折线')}${opt('straight', E, '直线')}</select></label>
+          <label class="row">形状<select data-mmshape>${opt('round', SH, '圆角')}${opt('pill', SH, '胶囊')}${opt('line', SH, '极简')}</select></label>
+          <label class="row">皮肤<select data-mmskin>${Object.keys(SKINS).map(k => opt(k, SKN, SKINS[k].n)).join('')}</select></label>
+          <label class="row">背景<select data-mmgrid>${opt('dot', G, '点阵')}${opt('grid', G, '网格')}${opt('none', G, '纯色')}</select></label>
+        </div>
+      </div>
+      <div class="mmhelp">
+        <div class="mmhhead"><b>快捷键与操作</b><span class="sp"></span><button data-mmact="helpclose">关闭</button></div>
+        <div class="mmhbody">
+          <div><kbd>Tab</kbd> 加子节点</div><div><kbd>Enter</kbd> 加同级</div>
+          <div><kbd>F2</kbd> / 双击 改名</div><div><kbd>Delete</kbd> 删除</div>
+          <div><kbd>Alt</kbd>+<kbd>↑↓</kbd> 同级上移/下移</div><div><kbd>方向键</kbd> 在节点间移动</div>
+          <div><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> 复制/剪切/粘贴</div><div><kbd>Ctrl</kbd>+<kbd>D</kbd> 克隆一份</div>
+          <div><kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> 重做</div><div><kbd>空格</kbd> 折叠/展开</div>
+          <div><kbd>Ctrl</kbd>+<kbd>0</kbd> 适应画布 · <kbd>Ctrl</kbd>+<kbd>+/−</kbd> 缩放</div><div><kbd>Shift</kbd>+点 多选</div>
+          <div><kbd>Esc</kbd> 退出聚焦 / 取消多选</div><div><kbd>?</kbd> 打开本帮助</div>
+        </div>
+      </div>
+      <input type="file" accept="application/json,.json" class="mmimport" style="display:none">
       <div id="mmMenu" class="mmmenu"></div>
     </div>`;
   }
@@ -3963,6 +4217,11 @@ const MindMap = (() => {
         <button data-mact="sib" ${hit && hit.p ? '' : 'disabled'}>新建同级</button>
         <button data-mact="rename" ${auto ? 'disabled' : ''}>重命名</button>
         <button data-mact="note" ${auto ? 'disabled' : ''}>编辑备注</button>
+        <button data-mact="copy">复制分支</button>
+        <button data-mact="cut" ${hit && hit.p ? '' : 'disabled'}>剪切</button>
+        <button data-mact="paste">粘贴到此</button>
+        <button data-mact="dup" ${hit && hit.p ? '' : 'disabled'}>克隆一份</button>
+        <button data-mact="number">加编号</button>
         <button data-mact="focus">聚焦此分支</button>
         <button data-mact="fold">${S.rt[id] && S.rt[id].collapsed ? '展开' : '折叠'}</button>
         ${hit && hit.p ? '<button data-mact="del" class="del">删除分支</button>' : ''}`;
@@ -3987,6 +4246,11 @@ const MindMap = (() => {
       else if (act === 'sib') addSibling(id);
       else if (act === 'rename') editNode(id, 't');
       else if (act === 'note') editNode(id, 'note');
+      else if (act === 'copy') copyNode(id);
+      else if (act === 'cut') cutNode(id);
+      else if (act === 'paste') pasteNode(id);
+      else if (act === 'dup') dupNode(id);
+      else if (act === 'number') numbering(id);
       else if (act === 'fold') toggle(id);
       else if (act === 'del') delNode(id);
       else if (act === 'focus'){ const rn = S.rt[id]; if (!rn || !rn.kids.length){ UI.toast('这个节点没有子级'); return; } S.focus = id === 'root' ? null : id; renderAll(); fit(); updateCrumb(); }
@@ -3999,17 +4263,61 @@ const MindMap = (() => {
   function onKey(e){
     if (!document.querySelector('.mmstage')) return;
     if (e.target && ['TEXTAREA', 'INPUT', 'SELECT'].includes(e.target.tagName)) return;
-    const z = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z';
-    if (z){ e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y'){ e.preventDefault(); redo(); return; }
+    const mod = e.metaKey || e.ctrlKey;
+    const k = e.key.toLowerCase();
+    if (mod && k === 'z'){ e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if (mod && k === 'y'){ e.preventDefault(); redo(); return; }
+    if (mod && k === 'c'){ e.preventDefault(); if (S.sel) copyNode(S.sel); return; }
+    if (mod && k === 'x'){ e.preventDefault(); if (S.sel) cutNode(S.sel); return; }
+    if (mod && k === 'v'){ e.preventDefault(); pasteNode(S.sel || 'root'); return; }
+    if (mod && k === 'd'){ e.preventDefault(); if (S.sel) dupNode(S.sel); return; }
+    if (mod && (k === '0' || e.key === '0')){ e.preventDefault(); fit(); return; }
+    if (mod && (e.key === '=' || e.key === '+' || e.key === '-')){
+      e.preventDefault();
+      const st = stage(); if (!st) return;
+      const r = st.getBoundingClientRect(), cx = r.width / 2, cy2 = r.height / 2;
+      const k2 = Math.min(2.4, Math.max(0.2, S.view.k * (e.key === '-' ? 0.85 : 1.18)));
+      const f = k2 / S.view.k;
+      S.view.tx = cx - (cx - S.view.tx) * f; S.view.ty = cy2 - (cy2 - S.view.ty) * f; S.view.k = k2; apply();
+      return;
+    }
+    if (e.key === '?'){ e.preventDefault(); const hp = document.querySelector('.mmhelp'); if (hp) hp.classList.toggle('open'); return; }
     if (!S.sel) return;
     if (isReadOnly() && ['Tab', 'Enter', 'Delete', 'Backspace', 'F2'].includes(e.key)) return;
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')){
+      e.preventDefault();
+      if (!reorder(S.sel, e.key === 'ArrowUp' ? -1 : 1)) UI.toast(e.key === 'ArrowUp' ? '已经在最上面' : '已经在最下面');
+      return;
+    }
+    if (!e.altKey && e.key.indexOf('Arrow') === 0){ e.preventDefault(); nav(e.key.replace('Arrow', '')); return; }
     if (e.key === 'Tab'){ e.preventDefault(); addChild(S.sel, ''); }
     else if (e.key === 'Enter'){ e.preventDefault(); addSibling(S.sel); }
     else if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); S.multi.size ? delMulti() : delNode(S.sel); }
     else if (e.key === 'F2'){ e.preventDefault(); editNode(S.sel, 't'); }
     else if (e.key === ' '){ e.preventDefault(); toggle(S.sel); }
     else if (e.key === 'Escape'){ S.focus = null; S.multi.clear(); renderAll(); fit(); updateCrumb(); }
+  }
+
+  /* 方向键在节点之间走：左右回父/进子，上下换同级 */
+  function nav(dir){
+    const cur = findStore(S.sel); if (!cur) return;
+    let target = null;
+    if (dir === 'Left'){
+      if (cur.p) target = cur.p.id;
+    } else if (dir === 'Right'){
+      if ((cur.n.ch || []).length){
+        if (cur.n.collapsed){ cur.n.collapsed = false; renderAll(); }
+        target = cur.n.ch[0].id;
+      }
+    } else {
+      if (!cur.p){ return; }
+      const arr = cur.p.ch, i = arr.indexOf(cur.n);
+      const j = dir === 'Up' ? i - 1 : i + 1;
+      if (j >= 0 && j < arr.length) target = arr[j].id;
+    }
+    if (!target) return;
+    S.sel = target; S.multi.clear();
+    draw(); centerOn(target); updateCrumb();
   }
 
   function undo(){
@@ -4052,6 +4360,10 @@ const MindMap = (() => {
           UI.toast('已清空，可以从头画');
         });
       }
+      else if (a === 'number') numbering(S.sel || 'root');
+      else if (a === 'help'){ const hp = c.querySelector('.mmhelp'); if (hp) hp.classList.toggle('open'); }
+      else if (a === 'stylebox'){ const sb = c.querySelector('.mmstylebox'); if (sb) sb.classList.toggle('open'); }
+      else if (a === 'helpclose'){ const hp = c.querySelector('.mmhelp'); if (hp) hp.classList.remove('open'); }
       else if (a === 'oapply') applyOutline();
       else if (a === 'oclose') toggleOutline(false);
       else if (a === 'unfocus'){ S.focus = null; renderAll(); fit(); updateCrumb(); }
@@ -4085,6 +4397,38 @@ const MindMap = (() => {
     if (ly) ly.onchange = () => { S.mm.layout = ly.value; renderAll(); fit(); save(false); };
     const dn = c.querySelector('[data-mmdensity]');
     if (dn) dn.onchange = () => { S.mm.density = dn.value; renderAll(); fit(); save(false); };
+    const ed = c.querySelector('[data-mmedge]');
+    if (ed) ed.onchange = () => { S.mm.edge = ed.value; renderAll(); save(false); };
+    const sh = c.querySelector('[data-mmshape]');
+    if (sh) sh.onchange = () => { S.mm.shape = sh.value; renderAll(); fit(); save(false); };
+    const sk2 = c.querySelector('[data-mmskin]');
+    if (sk2) sk2.onchange = () => { S.mm.skin = sk2.value; renderAll(); save(false); };
+    const gr = c.querySelector('[data-mmgrid]');
+    if (gr) gr.onchange = () => { S.mm.grid = gr.value; paint(); save(false); };
+
+    const ex = c.querySelector('[data-mmexport]');
+    if (ex) ex.onchange = () => {
+      const v = ex.value; ex.value = '';
+      if (v === 'png') exportPNG();
+      else if (v === 'svg') exportSVG();
+      else if (v === 'md') outline();
+      else if (v === 'json') exportJSON();
+      else if (v === 'import'){
+        const fi = c.querySelector('.mmimport');
+        if (fi){ fi.value = ''; fi.click(); }
+      }
+    };
+    const fi = c.querySelector('.mmimport');
+    if (fi) fi.onchange = () => {
+      const f = fi.files && fi.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        let obj = null;
+        try { obj = JSON.parse(String(rd.result || '')); } catch(e){ UI.toast('JSON 解析失败，文件可能不是导图备份'); return; }
+        applyImported(obj);
+      };
+      rd.readAsText(f);
+    };
 
     const se = c.querySelector('.mmsearch');
     if (se){
@@ -4178,6 +4522,14 @@ const MindMap = (() => {
     _t: { adopt, editNode, addChild, delNode, parseOutline, applyOutline, outlineText,
           get mm(){ return S.mm; }, get st(){ return S; }, save } };
 })();
+
+
+
+
+
+
+
+
 
 
 
