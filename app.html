@@ -230,6 +230,14 @@ input,textarea,select{font-family:inherit;}
 .mmstage .mmn[data-lock="1"] .mmrect{stroke-dasharray:none;}
 
 
+/* 空白导图引导 & 纯手绘模式 */
+.mmempty{position:absolute;left:50%;bottom:126px;transform:translateX(-50%);display:none;text-align:center;
+  font-size:12px;color:#8B8375;line-height:2;pointer-events:none;white-space:nowrap;}
+.mmempty.show{display:block;}
+.mmempty b{color:#4A453D;font-weight:600;}
+.mmempty span{font-size:10.5px;color:#B0A895;}
+.mmtool .mmtplhint{font-size:10px;color:#8A6C2F;background:#FBF1D8;border:1px solid #EFE0BC;border-radius:7px;padding:2px 7px;}
+
 /* ================= 画布 ================= */
 .stage{position:fixed;top:calc(var(--topbar) + var(--lanehdr));left:0;right:0;bottom:0;overflow:auto;overscroll-behavior:contain;}
 .stage::-webkit-scrollbar{width:10px;height:10px;}
@@ -3181,10 +3189,8 @@ const MindMap = (() => {
   function label(n, ev){
     switch (n.kind){
       case 'root': {
-        const meta = [(ev.category || '未分类'), ds(ev.start) + ' 起' + (ev.end ? ' → ' + ds(ev.end) : ' · 进行中'), ((ev.nodes || []).length) + ' 个节点'];
-        if (ev.desc) meta.push(clip(ev.desc, 90));
-        if (ev.result) meta.push('结果：' + clip(ev.result, 70));
-        return { t: ev.title || '未命名事件', note: meta.join(' · ') };
+        const meta = [];
+        return { t: flat(n.t) || ev.title || '未命名事件', note: meta.join('') };
       }
       case 'node': {
         const s = liveNode(ev, n.ref); if (!s) return null;
@@ -3215,16 +3221,27 @@ const MindMap = (() => {
     }
   }
 
-  /* 节点的"自动子级"：记录 / 目标 / 附件，全部现读现算 */
-  function autoKids(n, ev){
-    if (n.kind !== 'node') return [];
-    const s = liveNode(ev, n.ref); if (!s) return [];
-    const lim = S.mm.density === 'detail' ? 99 : S.mm.density === 'simple' ? 0 : 3;
-    const out = [];
-    paras(s.text).slice(0, lim).forEach((p, i) => out.push({ id: n.id + '·r' + i, auto: 1, kind: 'rec', ref: s.id, i, ch: [] }));
-    if (flat(s.goal)) out.push({ id: n.id + '·g', auto: 1, kind: 'goal', ref: s.id, ch: [] });
-    (s.att || []).forEach((a, i) => out.push({ id: n.id + '·a' + i, auto: 1, kind: 'att', ref: s.id, i, ch: [] }));
-    return out;
+  /* 导图不再自动抓时间线节点：这里永远返回空，全部靠手搭 */
+  function autoKids(n, ev){ return []; }
+
+  /* 空白导图：根节点=事件标题，其余全部手画 */
+  function blank(ev){
+    return { v: 2, mode: 'theme', layout: 'balance', density: 'normal', edited: true, src: '',
+      at: Date.now(), root: { id: 'root', kind: 'root', t: ev.title || '未命名事件', ch: [] } };
+  }
+
+  /* 旧版自动生成的分支：冻结成普通文本，不再跟随节点 */
+  function freeze(mm, ev){
+    let n = 0;
+    (function w(x){
+      if (x.kind && x.kind !== 'root' && x.kind !== 'text'){
+        const lb = label(x, ev);
+        x.kind = 'text'; x.t = lb ? lb.t : (x.t || ''); delete x.ref; delete x.i;
+        n++;
+      }
+      (x.ch || []).forEach(w);
+    })(mm.root);
+    return n;
   }
 
   /* ================= 2. 会话状态 ================= */
@@ -3513,7 +3530,7 @@ const MindMap = (() => {
     const txt = n._l.map((l, i) => `<tspan x="${x + PADX}" dy="${i ? n._lh : 0}">${escH(l)}</tspan>`).join('');
     const kids = n.kids.length;
     const tog = kids ? `<g class="mmtoggle" data-tog="${n.id}"><circle cx="${x + w + 9}" cy="${y + h / 2}" r="${n.collapsed ? 7.5 : 6}" fill="#fff" stroke="${n.collapsed ? stroke : '#DCD5C6'}"></circle><text x="${x + w + 9}" y="${y + h / 2 + 3.2}" text-anchor="middle" font-size="9" fill="${n.collapsed ? '#5A544B' : '#B5AD9E'}">${n.collapsed ? kids : '−'}</text></g>` : '';
-    const ro = n.kind === 'node' || n.kind === 'goal' || n.kind === 'rec';
+    const ro = false;
     const tip = escH(flat(n.t) + (n.note ? '\n' + clip(n.note, 300) : '') + (ro ? '\n（内容来自时间线，双击会提示去节点里改）' : ''));
     return `<g class="mmn${selCls}${hcls}${cur}" data-nid="${n.id}" data-auto="${n.auto ? 1 : 0}" data-lock="${ro ? 1 : 0}"><title>${tip}</title>
       <rect class="mmrect" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${d >= 3 ? 1 : 1.35}"></rect>
@@ -3545,7 +3562,12 @@ const MindMap = (() => {
     syncDetail();
   }
 
-  function renderAll(){ S._root = renderTree(); if (!S._root) return; layoutAll(S._root); draw(); }
+  function renderAll(){
+    S._root = renderTree(); if (!S._root) return;
+    layoutAll(S._root); draw();
+    const em = document.querySelector('.mmempty');
+    if (em) em.classList.toggle('show', !S._root.kids.length);
+  }
 
   /* ================= 7. 数据操作（存结构，不存内容） ================= */
   const cloneMM = mm => JSON.parse(JSON.stringify(mm, (k, v) => (k.charAt(0) === '_' ? undefined : v)));
@@ -3602,14 +3624,12 @@ const MindMap = (() => {
 
   function delNode(id){
     if (isReadOnly()){ UI.toast('回放只读'); return; }
-    if (S.rt[id] && S.rt[id].auto){ UI.toast('这条内容来自时间线记录，请到节点里修改'); return; }
+    if (!findStore(id)){ UI.toast('这个节点不能单独改样式'); return; }
     const hit = findStore(id); if (!hit) return;
     if (!hit.p){ UI.toast('根节点不能删'); return; }
     snapshot();
-    const wasNode = hit.n.kind === 'node';
     hit.p.ch.splice(hit.p.ch.indexOf(hit.n), 1);
     S.sel = hit.p.id; after();
-    if (wasNode) UI.toast('已从导图中移出，时间线节点没有删除');
   }
 
   function delMulti(){
@@ -3654,9 +3674,7 @@ const MindMap = (() => {
   /* ================= 8. 就地编辑 ================= */
   function editNode(nodeId, field){
     if (isReadOnly()){ UI.toast('回放只读'); return; }
-    if (S.rt[nodeId] && S.rt[nodeId].auto){ UI.toast('这条内容来自时间线记录，请到节点里修改'); return; }
     const hit = findStore(nodeId); if (!hit) return;
-    if (hit.n.kind === 'node'){ const sn = liveNode(S.ev, hit.n.ref); UI.toast('这是时间线节点「' + (sn ? flat(sn.title) : '') + '」，标题和记录请到节点里改'); return; }
     const st = stage(); if (!st) return;
     const n = hit.n, rn = S.rt[nodeId] || { _x: 0, _y: 0, _w: 160, _h: 34 }, k = S.view.k;
     const x = S.view.tx + rn._x * k, y = S.view.ty + rn._y * k;
@@ -3710,23 +3728,8 @@ const MindMap = (() => {
   function syncDetail(){
     const bar = document.querySelector('.mmdetail'); if (!bar) return;
     const n = S.sel ? S.rt[S.sel] : null;
-    if (!n){ bar.innerHTML = '<span class="dim">点一个节点，这里显示它的完整内容（触屏也能看备注）</span>'; return; }
-    const store = findStore(n.id);
-    const ref = n.ref || (store && store.n ? store.n.ref : '');
-    const locked = !!(ref && (n.kind === 'node' || n.kind === 'goal' || n.kind === 'rec' || n.kind === 'att'));
-    const go = locked && ref ? `<button class="mmgo" data-mmgo="${ref}">去时间线节点改</button>` : '';
-    bar.innerHTML = `<b>${escH(flat(n.t))}</b>` + (n.note ? `<span class="mmnote-t">${escH(n.note)}</span>` : '') + go
-      + (locked ? '<em class="mmd-tag">时间线内容 · 只读</em>' : (n.auto ? '<em class="mmd-tag">自动内容</em>' : ''));
-    const btn = bar.querySelector('[data-mmgo]');
-    if (btn) btn.onclick = () => {
-      const nid = btn.dataset.mmgo;
-      UI.close();
-      setTimeout(() => {
-        const el = document.querySelector('.node-label[data-node="' + nid + '"], .node[data-node="' + nid + '"]');
-        if (!el){ UI.toast('这个节点在视口外，先滚到对应日期再点它'); return; }
-        el.click();
-      }, 180);
-    };
+    if (!n){ bar.innerHTML = '<span class="dim">点一个节点，这里显示它的完整备注；双击节点可直接改文字</span>'; return; }
+    bar.innerHTML = `<b>${escH(flat(n.t))}</b>` + (n.note ? `<span class="mmnote-t">${escH(n.note)}</span>` : '<span class="dim">没有备注 · 选中后按「备注」可以写长说明</span>');
   }
 
   /* ================= 10. 大纲双向编辑 ================= */
@@ -3739,32 +3742,13 @@ const MindMap = (() => {
 
   function parseOutline(txt){
     const lines = String(txt || '').split(/\n/).map(s => s.replace(/\t/g, '  ')).filter(s => s.trim());
-    const nodesAll = (S.ev && S.ev.nodes) || [];
-    const put = (m, k, v) => { if (k && !m.has(k)) m.set(k, v); };
-    const titleMap = new Map(), goalMap = new Map(), paraMap = new Map(), attMap = new Map();
-    nodesAll.forEach(n => {
-      put(titleMap, flat(n.title), n.id);
-      put(titleMap, (ds(n.date) + ' ' + flat(n.title || '进展')).trim(), n.id);
-      if (flat(n.goal)) put(goalMap, '目标：' + flat(n.goal), n.id);
-      paras(n.text).forEach((p, i) => put(paraMap, flat(p), { ref: n.id, i }));
-      (n.att || []).forEach((a, i) => put(attMap, '附件：' + flat(a.name), { ref: n.id, i }));
-    });
-    const evAtt = new Map();
-    ((S.ev && S.ev.att) || []).forEach((a, i) => put(evAtt, flat(a.name), i));
-
     const stack = [{ node: { id: rid(), kind: 'text', t: '', ch: [] }, ind: -1 }];
     let rootLine = null;
     lines.forEach(line => {
       const m = line.match(/^(\s*)[-*]?\s*(.*)$/); if (!m) return;
       const ind = m[1].length, body = m[2].replace(/^#+\s*/, '').trim(); if (!body) return;
       if (line.trim().startsWith('#')) { rootLine = body; return; }
-      let node = null;
-      if (titleMap.has(body)) node = { id: rid(), kind: 'node', ref: titleMap.get(body), ch: [] };
-      else if (goalMap.has(body)) node = { id: rid(), kind: 'goal', ref: goalMap.get(body), ch: [] };
-      else if (paraMap.has(body)){ const p = paraMap.get(body); node = { id: rid(), kind: 'rec', ref: p.ref, i: p.i, ch: [] }; }
-      else if (attMap.has(body)){ const a = attMap.get(body); node = { id: rid(), kind: 'att', ref: a.ref, i: a.i, ch: [] }; }
-      else if (evAtt.has(body) && ind <= 1) node = { id: rid(), kind: 'eat', i: evAtt.get(body), t: body, ch: [] };
-      else node = { id: rid(), kind: 'text', t: body, ch: [] };
+      const node = { id: rid(), kind: 'text', t: body, ch: [] };
       while (stack.length > 1 && stack[stack.length - 1].ind >= ind) stack.pop();
       stack[stack.length - 1].node.ch.push(node);
       stack.push({ node, ind });
@@ -3780,10 +3764,12 @@ const MindMap = (() => {
     if (!parsed.root.ch.length){ UI.toast('大纲是空的'); return; }
     snapshot();
     S.mm.root = parsed.root;
+    if (parsed.title) S.mm.root.t = parsed.title;
+    if (!flat(S.mm.root.t)) S.mm.root.t = S.ev.title || '未命名事件';
     S.sel = 'root'; S.multi.clear();
     renderAll(); save(true); fit();
     toggleOutline(false);
-    UI.toast('已按大纲重建（标题能对上的节点仍跟着时间线走）');
+    UI.toast('已按大纲重建');
   }
 
   function toggleOutline(on){
@@ -3832,6 +3818,14 @@ const MindMap = (() => {
   }
 
   /* ================= 12. 界面 ================= */
+  const TPLS = {
+    '5w1h': ['是什么', '为什么重要', '涉及谁', '什么时候', '在哪里', '怎么做'],
+    'goal': ['目标', '现状', '障碍', '下一步行动', '需要什么资源'],
+    'diverge': ['已知', '关键结论', '待验证的假设', '可发散的方向', '下一步'],
+    'review': ['做对了什么', '哪里卡住', '下次怎么改']
+  };
+  const TPLNAME = { '5w1h': '5W1H', 'goal': '目标·障碍·行动', 'diverge': '归纳·发散', 'review': '复盘四问' };
+
   function shell(){
     const L = S.mm.layout, D = S.mm.density;
     const opt = (v, cur, t) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`;
@@ -3840,7 +3834,7 @@ const MindMap = (() => {
         <span class="gp">
           <button data-mmact="child" title="给选中节点加子分支（Tab）">＋ 子节点</button>
           <button data-mmact="sib" title="加同级分支（Enter）">＋ 同级</button>
-          <button data-mmact="rename" title="改名（F2 / 双击）· 时间线分支只读">改名</button>
+          <button data-mmact="rename" title="改名（F2 / 双击）">改名</button>
           <button data-mmact="note" title="编辑备注">备注</button>
           <button data-mmact="del" title="删除选中（Delete）">✕</button>
         </span>
@@ -3853,27 +3847,28 @@ const MindMap = (() => {
         <span class="gp">
           <label class="sel">布局<select data-mmlayout>${opt('balance', L, '双侧')}${opt('right', L, '向右')}${opt('org', L, '向下')}</select></label>
           <label class="sel">密度<select data-mmdensity>${opt('simple', D, '精简')}${opt('normal', D, '标准')}${opt('detail', D, '详细')}</select></label>
-          <label class="sel">重排<select data-mmgen>${opt('theme', S.mm.mode, '按主题')}${opt('date', S.mm.mode, '按月份')}${opt('time', S.mm.mode, '按时间')}</select></label>
+          <label class="sel">模板<select data-mmtpl><option value="">插入到选中…</option>${Object.keys(TPLS).map(k => `<option value="${k}">${TPLNAME[k]}</option>`).join('')}</select></label>
         </span>
-        <span class="mmro" title="带日期前缀、显示记录/目标的分支属于时间线内容；要改文字请点这个分支下面的「去节点」按钮，或直接在时间线节点上改。你在导图里新加的分支可以随便改，不会被同步覆盖。">ⓘ 时间线内容只读</span>
         <span class="gp mmsearch-wrap"><input class="mmsearch" placeholder="搜索节点…"><span class="mmcount"></span><button data-mmact="snext" class="mini">↓</button><button data-mmact="sprev" class="mini">↑</button></span>
         <span class="sp"></span>
+        <button data-mmact="clear" title="清空所有分支，只留中心主题">清空</button>
         <button data-mmact="outline">大纲</button>
         <button data-mmact="png">导出 PNG</button>
       </div>
       <div class="mmstage">
         <svg class="mmsvg"><g class="mmroot"></g></svg>
         <div class="mmcrumb"></div>
+        <div class="mmempty">这是一张空白导图<br><b>点「＋ 子节点」或按 Tab</b> 加第一层分支，双击改字，拖动可换父级<br><span>内容全部由你写，不会从时间线自动抓节点</span></div>
         <div class="mmstyle">
           <span class="ico">${ICONS.slice(1).map(i => `<button data-mmicon="${i}" title="标记">${i}</button>`).join('')}</span>
           <span class="sw">${['', '#B4573F', '#C98A2E', '#4C7A46', '#2F6E8C', '#6F62A8', '#B0577A', '#7A7264'].map(c => `<button data-mmcolor="${c}" class="cw" style="background:${c || 'transparent'}" title="${c || '默认'}"></button>`).join('')}</span>
         </div>
         <div class="mmdetail"></div>
         <div class="mmzoom"><button data-mmact="zoomout">−</button><span class="zk">100%</span><button data-mmact="zoomin">＋</button><button data-mmact="fit">适应</button></div>
-        <div class="mmhint">滚轮缩放 · 拖空白平移 · 拖节点换父级 · Shift 点选多个 · 双击改名 · 右键更多　|　带日期的分支来自时间线，改字请到节点；你新加的分支随便改，同步不会动</div>
+        <div class="mmhint">滚轮缩放 · 拖空白平移 · 拖节点换父级 · Shift 点选多个 · Tab 加子级 · Enter 加同级 · 双击改名 · 右键更多</div>
       </div>
       <div class="mmoutline">
-        <div class="mmohead"><b>大纲编辑</b><span class="dim">缩进=层级，标题能对上时间线节点的会保持联动</span>
+        <div class="mmohead"><b>大纲编辑</b><span class="dim">缩进=层级，改完点应用会按文本重建整棵树</span>
           <span class="sp"></span><button data-mmact="oapply">应用</button><button data-mmact="oclose">关闭</button></div>
         <textarea spellcheck="false"></textarea>
       </div>
@@ -3966,8 +3961,8 @@ const MindMap = (() => {
       const auto = S.rt[id] && S.rt[id].auto;
       menu.innerHTML = `<button data-mact="child">新建子节点</button>
         <button data-mact="sib" ${hit && hit.p ? '' : 'disabled'}>新建同级</button>
-        <button data-mact="rename" ${(auto || (hit && hit.n.kind === 'node')) ? 'disabled' : ''}>重命名</button>
-        <button data-mact="note" ${(auto || (hit && hit.n.kind === 'node')) ? 'disabled' : ''}>编辑备注</button>
+        <button data-mact="rename" ${auto ? 'disabled' : ''}>重命名</button>
+        <button data-mact="note" ${auto ? 'disabled' : ''}>编辑备注</button>
         <button data-mact="focus">聚焦此分支</button>
         <button data-mact="fold">${S.rt[id] && S.rt[id].collapsed ? '展开' : '折叠'}</button>
         ${hit && hit.p ? '<button data-mact="del" class="del">删除分支</button>' : ''}`;
@@ -4048,6 +4043,15 @@ const MindMap = (() => {
       else if (a === 'expandall') expandAll();
       else if (a === 'png') exportPNG();
       else if (a === 'outline') toggleOutline();
+      else if (a === 'clear'){
+        if (isReadOnly()){ UI.toast('回放只读'); return; }
+        UI.confirmBox('清空思维导图', '会删掉这张图上的所有分支，只留中心主题（可 Ctrl+Z 撤销）。', '清空', () => {
+          snapshot();
+          S.mm.root.ch = []; S.sel = 'root'; S.multi.clear(); S.focus = null;
+          renderAll(); fit(); updateCrumb(); save(true);
+          UI.toast('已清空，可以从头画');
+        });
+      }
       else if (a === 'oapply') applyOutline();
       else if (a === 'oclose') toggleOutline(false);
       else if (a === 'unfocus'){ S.focus = null; renderAll(); fit(); updateCrumb(); }
@@ -4063,17 +4067,18 @@ const MindMap = (() => {
       }
     });
 
-    const tg = c.querySelector('[data-mmgen]');
+    const tg = c.querySelector('[data-mmtpl]');
     if (tg) tg.onchange = () => {
-      if (isReadOnly()){ UI.toast('回放只读'); tg.value = S.mm.mode; return; }
-      UI.confirmBox('重新生成思维导图', '会按节点最新内容重新排一遍，手工改的结构会被覆盖。', '重新生成', () => {
-        snapshot();
-        S.mm = gen(S.ev, tg.value, S.mm.layout, S.mm.density);
-        S.ev.mm = cloneMM(S.mm);
-        S.sel = 'root'; S.multi.clear(); S.focus = null;
-        renderAll(); fit(); updateCrumb(); save(false);
-        UI.toast('已按「' + ({ theme: '主题', date: '月份', time: '时间' })[S.mm.mode] + '」重新生成');
-      });
+      const k = tg.value; tg.value = '';
+      if (!k || !TPLS[k]) return;
+      if (isReadOnly()){ UI.toast('回放只读'); return; }
+      const pid = S.sel || 'root';
+      const hit = findStore(pid); if (!hit) return;
+      snapshot();
+      hit.n.ch = hit.n.ch || [];
+      TPLS[k].forEach(t => hit.n.ch.push({ id: rid(), kind: 'text', t, note: '', ch: [] }));
+      S.sel = pid; renderAll(); save(true); fit();
+      UI.toast('已插入「' + TPLNAME[k] + '」模板，可直接改字删减');
     };
 
     const ly = c.querySelector('[data-mmlayout]');
@@ -4150,15 +4155,14 @@ const MindMap = (() => {
 
     let mm = ev.mm && ev.mm.root ? cloneMM(ev.mm) : null;
     if (mm && mm.v !== 2) mm = migrate(ev, mm);
-    if (!mm){ mm = gen(ev, 'theme', 'balance', 'normal'); }
-    else {
-      const added = adopt(ev, mm);
-      if (added){
-        mm.edited = true;                     /* 结构已经和自动生成不同，永久锁定，不再整图重排 */
-        S.mm = mm; save(false);
-        setTimeout(() => UI.toast('已同步 ' + added + ' 条新记录，你的结构没动'), 500);
-      }
-      else if (!mm.edited && mm.src !== srcKey(ev)){ mm = gen(ev, mm.mode, mm.layout, mm.density); }
+    if (!mm) mm = blank(ev);
+    else if (!flat(mm.root.t)) mm.root.t = ev.title || '未命名事件';
+    /* 旧版自动生成的分支就地冻结成普通文本：不再跟随节点，也不再同步新节点 */
+    S.mm = mm;
+    const frozen = freeze(mm, ev);
+    if (frozen){
+      save(true);
+      setTimeout(() => UI.toast('旧版的 ' + frozen + ' 个自动分支已转成普通文本，现在整张图都由你手改'), 500);
     }
     S.mm = mm;
 
@@ -4174,6 +4178,8 @@ const MindMap = (() => {
     _t: { adopt, editNode, addChild, delNode, parseOutline, applyOutline, outlineText,
           get mm(){ return S.mm; }, get st(){ return S; }, save } };
 })();
+
+
 
 
 
