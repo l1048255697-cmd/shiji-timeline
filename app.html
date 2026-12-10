@@ -143,7 +143,6 @@ input,textarea,select{font-family:inherit;}
 .lhBtns button{width:18px;height:18px;border-radius:6px;font-size:9.5px;color:var(--muted);display:grid;place-items:center;}
 .lhBtns button:hover{background:#EFEBE1;color:var(--ink);}
 .lhBtns button.on{color:var(--ink);background:#EFEBE1;}
-.lhBtns button.mm-btn{width:auto;padding:0 5px;font-size:9px;letter-spacing:.02em;color:#8C867B;border:1px solid rgba(140,134,123,.22);}
 .lhCard.collapsed .lhName{display:none;}
 .lhCard.collapsed .lhTop{justify-content:center;gap:4px;}
 .lhCard.collapsed .lhBtns [data-iso]{display:none;}
@@ -151,43 +150,61 @@ input,textarea,select{font-family:inherit;}
 .lhCard.collapsed:hover .lhBtns [data-collapse]{background:#EFEBE1;}
 .lhCard.collapsed{cursor:zoom-in;}
 
-/* ================= 思维导图 ================= */
-.modal-card.mm{width:min(1360px,96vw);height:87vh;max-height:87vh;overflow:hidden;display:flex;flex-direction:column;}
-.modal-card.mm .modal-head{padding-bottom:10px;}
-.modal-card.mm .modal-body{flex:1;min-height:0;padding:0;display:flex;flex-direction:column;gap:0;overflow:hidden;}
-.modal-card.mm .modal-foot{padding:8px 20px 12px;}
-.mmwrap{display:flex;flex-direction:column;flex:1;min-height:0;border-top:1px solid var(--line);}
-.mmtool{display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.55);flex-wrap:wrap;flex:none;}
-.mmtool .gp{display:flex;align-items:center;gap:3px;padding-right:9px;margin-right:1px;border-right:1px solid var(--line);}
+/* ================= 思维导图 v2 ================= */
+.modal-card.mm{width:min(1440px,96vw);height:89vh;max-height:89vh;overflow:hidden;display:flex;flex-direction:column;}
+.modal-card.mm .modal-head{padding-bottom:8px;}
+.modal-card.mm .modal-body{flex:1;min-height:0;padding:0;display:flex;flex-direction:column;align-items:stretch;gap:0;overflow:hidden;}
+.modal-card.mm .modal-foot{padding:6px 20px 10px;}
+.mmwrap{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;width:100%;border-top:1px solid var(--line);}
+.mmtool{display:flex;align-items:center;min-width:0;gap:7px;padding:6px 12px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.55);flex-wrap:wrap;flex:none;}
+.mmtool .gp{display:flex;align-items:center;gap:3px;padding-right:8px;border-right:1px solid var(--line);}
 .mmtool .gp:last-of-type{border-right:0;}
-.mmtool .gp.plain{border-right:1px solid var(--line);}
-.mmtool button{font-size:11px;color:var(--ink2);padding:4px 9px;border:1px solid transparent;border-radius:8px;background:transparent;transition:.14s;white-space:nowrap;}
+.mmtool button{font-size:11px;color:var(--ink2);padding:4px 8px;border:1px solid transparent;border-radius:8px;background:transparent;transition:.14s;white-space:nowrap;}
 .mmtool button:hover{background:#fff;border-color:var(--line);color:var(--ink);}
 .mmtool button:disabled{opacity:.4;cursor:not-allowed;}
-.mmtool .mmgen{font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:5px;}
-.mmtool .mmgen select{font-size:10.5px;border:1px solid var(--line);border-radius:7px;padding:2px 4px;background:#fff;color:var(--ink2);outline:none;}
-.mmtool .mmsearch{width:132px;font-size:10.5px;border:1px solid var(--line);border-radius:7px;padding:4px 8px;background:#fff;color:var(--ink);outline:none;}
+.mmtool button.mini{padding:2px 6px;font-size:11px;}
+.mmtool .sel{font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:4px;}
+.mmtool .sel select{font-size:10.5px;border:1px solid var(--line);border-radius:7px;padding:3px 4px;background:#fff;color:var(--ink2);outline:none;font-family:inherit;}
+.mmtool .mmsearch{width:120px;font-size:10.5px;border:1px solid var(--line);border-radius:7px;padding:4px 8px;background:#fff;color:var(--ink);outline:none;}
 .mmtool .mmsearch:focus{border-color:#B9B1A0;box-shadow:0 0 0 3px rgba(30,28,25,.04);}
+.mmtool .mmcount{font-size:10px;color:var(--muted);min-width:26px;text-align:center;font-variant-numeric:tabular-nums;}
 .mmtool .sp{flex:1;}
-.mmstage{position:relative;flex:1;min-height:0;overflow:hidden;background:#FBF8F2;
+.mmstage{position:relative;flex:1;min-height:0;min-width:0;overflow:hidden;background:#FBF8F2;
   background-image:radial-gradient(#E8E2D5 1px,transparent 1px);background-size:22px 22px;cursor:grab;}
 .mmstage.panning{cursor:grabbing;}
 .mmstage svg.mmsvg{display:block;width:100%;height:100%;}
 .mmstage .mme{fill:none;stroke-width:1.4;stroke-linecap:round;}
+.mmstage .mmspine{fill:none;stroke-linecap:round;}
 .mmstage .mmn{cursor:pointer;}
-.mmstage .mmn .mmrect{transition:none;}
-.mmstage .mmn.sel .mmrect{stroke:#2E2A24;stroke-width:2;}
+.mmstage .mmn.sel .mmrect{stroke:#2E2A24;stroke-width:2.2;}
+.mmstage .mmn.msel .mmrect{stroke:#2F7D6D;stroke-width:2.2;}
 .mmstage .mmn.hit .mmrect{fill:#FFF3CE;}
+.mmstage .mmn.hitcur .mmrect{fill:#FFE39B;stroke:#C9902E;stroke-width:2.2;}
 .mmstage .mmn.drop .mmrect{stroke:#2F7D6D;stroke-width:2.4;stroke-dasharray:5 3;}
 .mmstage .mmt{font-family:-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;dominant-baseline:middle;pointer-events:none;}
 .mmstage .mmtoggle{cursor:pointer;}
 .mmstage .mmtoggle:hover circle{fill:#F2ECE0;}
-.mmhint{position:absolute;left:12px;bottom:9px;font-size:10px;color:#A79F90;pointer-events:none;line-height:1.6;}
+.mmhint{position:absolute;left:12px;top:8px;font-size:10px;color:#B3AA99;pointer-events:none;line-height:1.6;}
+.mmcrumb{position:absolute;left:12px;top:26px;display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--muted);}
+.mmcrumb:empty{display:none;}
+.mmcrumb button{font-size:10.5px;color:var(--ink2);background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:8px;padding:3px 8px;}
+.mmcrumb button:hover{background:#fff;color:var(--ink);}
 .mmzoom{position:absolute;right:12px;bottom:9px;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:10px;padding:3px 5px;}
-.mmzoom button{width:22px;height:22px;white-space:nowrap;border-radius:6px;font-size:12px;color:var(--ink2);background:transparent;display:grid;place-items:center;}
+.mmzoom button{width:22px;height:22px;border-radius:6px;font-size:12px;color:var(--ink2);background:transparent;display:grid;place-items:center;}
 .mmzoom button:hover{background:#F2ECE0;color:var(--ink);}
-.mmzoom button[data-mmact=fit]{width:auto;padding:0 7px;}
 .mmzoom .zk{font-size:10px;color:var(--muted);min-width:34px;text-align:center;font-variant-numeric:tabular-nums;}
+.mmstyle{position:absolute;left:12px;bottom:9px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.86);border:1px solid var(--line);border-radius:10px;padding:3px 6px;}
+.mmstyle button{width:20px;height:20px;border-radius:5px;font-size:11px;line-height:1;display:grid;place-items:center;color:var(--ink2);}
+.mmstyle button:hover{background:#F2ECE0;}
+.mmstyle .ico,.mmstyle .sw{display:flex;gap:1px;align-items:center;}
+.mmstyle .sw{padding-left:6px;border-left:1px solid var(--line);}
+.mmstyle .cw{border:1px solid rgba(0,0,0,.12);width:15px;height:15px;border-radius:50%;}
+.mmdetail{position:absolute;left:12px;bottom:40px;right:180px;max-height:74px;overflow:auto;background:rgba(255,255,255,.92);
+  border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:11px;line-height:1.6;color:var(--ink2);display:flex;flex-direction:column;gap:2px;}
+.mmdetail b{font-size:11.5px;color:var(--ink);font-weight:600;}
+.mmdetail .mmnote-t{white-space:pre-wrap;color:#5A544B;}
+.mmdetail .dim{color:#A79F90;}
+.mmdetail .mmd-tag{align-self:flex-start;font-style:normal;font-size:9.5px;color:#8A6C2F;background:#FBF1D8;border-radius:5px;padding:1px 5px;}
 .mmedit{position:absolute;z-index:4;border:1px solid #B9B1A0;border-radius:7px;padding:4px 6px;font-size:12px;line-height:1.5;background:#fff;color:var(--ink);box-shadow:0 10px 24px -12px rgba(0,0,0,.45);outline:none;resize:none;font-family:inherit;}
 .mmmenu{position:fixed;z-index:120;display:none;flex-direction:column;min-width:132px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 36px -18px rgba(30,28,25,.55);padding:5px;}
 .mmmenu.open{display:flex;}
@@ -195,6 +212,17 @@ input,textarea,select{font-family:inherit;}
 .mmmenu button:hover{background:#F2ECE0;color:var(--ink);}
 .mmmenu button.del{color:#B4453A;}
 .mmmenu button[disabled]{opacity:.35;}
+.mmoutline{position:absolute;top:0;right:0;bottom:0;width:min(420px,52%);
+  background:#fffdf8;border-left:1px solid var(--line);display:none;flex-direction:column;z-index:5;box-shadow:-16px 0 32px -22px rgba(30,28,25,.5);}
+.mmoutline.open{display:flex;}
+.mmoutline .mmohead{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font-size:11px;}
+.mmoutline .mmohead .dim{font-size:10px;color:#A79F90;flex:1;}
+.mmoutline .mmohead button{font-size:10.5px;color:var(--ink2);border:1px solid var(--line);border-radius:7px;padding:3px 8px;background:#fff;}
+.mmoutline .mmohead button:hover{background:#F2ECE0;}
+.mmoutline textarea{flex:1;width:100%;border:0;outline:none;resize:none;padding:10px 12px;background:transparent;color:var(--ink);
+  font-size:11.5px;line-height:1.85;font-family:ui-monospace,"SFMono-Regular",Consolas,"PingFang SC",monospace;}
+
+
 /* ================= 画布 ================= */
 .stage{position:fixed;top:calc(var(--topbar) + var(--lanehdr));left:0;right:0;bottom:0;overflow:auto;overscroll-behavior:contain;}
 .stage::-webkit-scrollbar{width:10px;height:10px;}
@@ -1411,14 +1439,32 @@ const Domain = (() => {
 
   function normMM(m){
     if (!m || !m.root) return null;
+    const KINDS = ['root','theme','month','group','node','plan','link','text','eat'];
     const walk = (n, d) => {
-      if (!n || d > 6) return null;
-      const ch = (Array.isArray(n.ch) ? n.ch : []).map(c => walk(c, d + 1)).filter(Boolean).slice(0, 80);
-      return { id: String(n.id || uid('m')), t: String(n.t || '').slice(0, 120), note: String(n.note || '').slice(0, 800), collapsed: !!n.collapsed, ch };
+      if (!n || d > 8) return null;
+      const ch = (Array.isArray(n.ch) ? n.ch : []).map(c => walk(c, d + 1)).filter(Boolean).slice(0, 120);
+      return {
+        id: String(n.id || uid('m')),
+        kind: KINDS.indexOf(n.kind) >= 0 ? n.kind : 'text',
+        ref: n.ref ? String(n.ref) : '',
+        i: Number.isFinite(n.i) ? n.i : 0,
+        t: String(n.t || '').slice(0, 140),
+        note: String(n.note || '').slice(0, 1200),
+        icon: String(n.icon || '').slice(0, 4),
+        color: String(n.color || '').slice(0, 16),
+        collapsed: !!n.collapsed,
+        ch
+      };
     };
     const root = walk(m.root, 0); if (!root) return null;
-    return { v: 1, mode: m.mode === 'date' ? 'date' : 'theme', edited: !!m.edited,
-      src: String(m.src || ''), at: m.at || Date.now(), root };
+    const mode = ['theme','date','time'].indexOf(m.mode) >= 0 ? m.mode : 'theme';
+    if (m.v === 1) return { v: 1, mode: mode === 'date' ? 'date' : 'theme', edited: !!m.edited, src: String(m.src || ''), at: m.at || Date.now(), root };
+    return {
+      v: 2, mode,
+      layout: ['balance','right','org','fish'].indexOf(m.layout) >= 0 ? m.layout : 'balance',
+      density: ['simple','normal','detail'].indexOf(m.density) >= 0 ? m.density : 'normal',
+      edited: !!m.edited, src: String(m.src || ''), at: m.at || Date.now(), root
+    };
   }
 
   function normNode(n, evStart){
@@ -1460,7 +1506,7 @@ const Domain = (() => {
       att,
       nodes,
       plans,   /* 计划安排：小事件（待办），带可选日期与完成状态 */
-      mm: normMM(e.mm),   /* 思维导图：按节点自动生成 + 可手工改写 */
+      mm: normMM(e.mm),   /* 思维导图：引用式结构，内容从节点现读 */
       createdAt: e.createdAt || TS(e.start),
       updatedAt: e.updatedAt || null,
       deletedAt: e.deletedAt || null,
@@ -2497,7 +2543,7 @@ const Render = (() => {
           <span class="lhDot"></span>
           <span class="lhName">${esc(ev.title)}</span>
           <span class="lhBtns">
-            <button data-mm="${ev.id}" class="mm-btn" title="思维导图：按这条事件的节点主题自动生成，可自由编辑">导图</button>
+            <button data-mm="${ev.id}" class="mm-btn" title="思维导图：按这条事件的节点自动生成，可自由编辑">导图</button>
             <button data-iso="${ev.id}" class="iso-btn ${state.isolate===ev.id?'on':''}" title="${state.isolate===ev.id?'恢复显示全部事件':'只看这条事件及与它相关的关联 / 分支事件'}">◎</button>
             <button data-collapse="${ev.id}" title="${ev.collapsed?'点击展开这条轨道':'折叠这条轨道'}">${ev.collapsed?'▸':'▾'}</button>
           </span>
@@ -3101,151 +3147,213 @@ const UI = (() => {
   return { toast, open, close, confirmBox, isDirty, nudge, get isOpen(){ return modalEl.classList.contains('open'); } };
 })();
 
-/* ===================== 10.8 MindMap：按节点自动生成的思维导图 ===================== */
+/* ===================== 10.8 MindMap v2：引用式导图（视图，不是快照） ===================== */
 const MindMap = (() => {
   const escH = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const nid = () => 'm' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6);
+  const rid = () => 'm' + Math.random().toString(36).slice(2, 8);
   const ds = d => (typeof d === 'string' && d.length >= 10) ? d.slice(0,4) + '.' + d.slice(5,7) + '.' + d.slice(8,10) : '';
-  const dayN = (a, b) => (a && b) ? Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1) : 1;
   const flat = s => String(s || '').replace(/\s+/g, ' ').trim();
   const clip = (s, n) => { const t = flat(s); return t.length > n ? t.slice(0, n) + '…' : t; };
+  const paras = t => String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
 
-  const HGAP = 44, VGAP = 13, PADX = 11, PADY = 8, LH = 16;
-  const FONT = {
-    0: '600 14px "Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif',
-    1: '600 12.5px "Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif',
-    2: '12px "Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif',
-  };
-  const MAXW = { 0: 236, 1: 186, 2: 168 };
-  const STOP = new Set(('今天 昨天 明天 完成 继续 开始 整理 添加 记录 一个 这个 那个 进行 相关 基本 改进 优化 以及 可以 已经 然后 就是 还是 没有 问题 内容 方面 部分 事情 时间 一些 很多 每天 今日 一次 之后 因为 所以 如果 我们 他们 自己 现在 目前 还有 但是 不是 这样 那种 一般 需要 主要 通过 找到 做了 一下 有点 感觉 东西 地方 时候').split(/\s+/));
+  const HGAP = 42, VGAP = 13, PADX = 11, PADY = 8;
+  const FAM = '"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+  const FONT = { 0:'600 14px '+FAM, 1:'600 12.5px '+FAM, 2:'12px '+FAM, 3:'11.5px '+FAM, 4:'11px '+FAM };
+  const MAXW = { 0:238, 1:196, 2:178, 3:164, 4:154 };
+  const LH   = { 0:20, 1:18, 2:17, 3:16, 4:16 };
+  const STOP = new Set(('今天 昨天 明天 完成 继续 开始 整理 添加 记录 一个 这个 那个 进行 相关 基本 改进 优化 以及 可以 已经 然后 就是 还是 没有 问题 内容 方面 部分 事情 时间 一些 很多 每天 今日 一次 之后 因为 所以 如果 我们 他们 自己 现在 目前 还有 但是 不是 这样 那种 一般 需要 主要 通过 找到 做了 一下 有点 感觉 东西 地方 时候 一下 什么 怎么 因为 几 个 条 次').split(/\s+/));
+  const ICONS = ['','★','☆','✔','✕','❗','❓','⏳','💡','📌','⚠️','🔥','🧩','🎯'];
 
   let ctx = null;
   const tw = (t, f) => { if (!ctx){ ctx = document.createElement('canvas').getContext('2d'); } ctx.font = f; return ctx.measureText(t).width; };
 
-  /* ---------- 1. 自动生成：按节点主题聚类 ---------- */
-  function tokensOf(s){
-    const out = [], segs = String(s || '').split(/[^\u4e00-\u9fa5A-Za-z0-9]+/);
-    segs.forEach(seg => {
+  /* ================= 1. 实时取值：所有内容都从时间线数据读，不存副本 ================= */
+  const liveNode = (ev, id) => ((ev && ev.nodes) || []).find(n => n.id === id) || null;
+  const livePlan = (ev, id) => ((ev && ev.plans) || []).find(p => p.id === id) || null;
+
+  function label(n, ev){
+    switch (n.kind){
+      case 'root': {
+        const meta = [(ev.category || '未分类'), ds(ev.start) + ' 起' + (ev.end ? ' → ' + ds(ev.end) : ' · 进行中'), ((ev.nodes || []).length) + ' 个节点'];
+        if (ev.desc) meta.push(clip(ev.desc, 90));
+        if (ev.result) meta.push('结果：' + clip(ev.result, 70));
+        return { t: ev.title || '未命名事件', note: meta.join(' · ') };
+      }
+      case 'node': {
+        const s = liveNode(ev, n.ref); if (!s) return null;
+        return { t: (ds(s.date) + ' ' + (s.title || '进展')).trim(), note: [s.text, s.goal ? ('目标：' + s.goal) : '', (s.att || []).length ? ('附件 ' + s.att.length + ' 个') : ''].filter(Boolean).join('\n') };
+      }
+      case 'rec': {
+        const s = liveNode(ev, n.ref); if (!s) return null;
+        const p = paras(s.text)[n.i]; return p == null ? null : { t: p, note: p };
+      }
+      case 'goal': {
+        const s = liveNode(ev, n.ref); if (!s || !flat(s.goal)) return null;
+        return { t: '目标：' + s.goal, note: ds(s.date) + ' ' + (s.title || '') + '\n' + s.goal };
+      }
+      case 'att': {
+        const s = liveNode(ev, n.ref); if (!s) return null;
+        const a = (s.att || [])[n.i]; if (!a) return null;
+        return { t: '附件：' + a.name, note: [a.url, a.note].filter(Boolean).join('\n') };
+      }
+      case 'plan': {
+        const p = livePlan(ev, n.ref); if (!p) return null;
+        return { t: (p.date ? ds(p.date) + ' ' : '') + p.title + (p.to ? ('（至 ' + ds(p.to) + '）') : '') + (p.done ? ' ✓' : ''), note: p.to ? '每日重复 ' + ds(p.date) + ' – ' + ds(p.to) : (p.date ? ds(p.date) : '未安排') };
+      }
+      case 'link': {
+        const oe = findLive(n.ref); if (!oe) return null;
+        return { t: oe.title + (n.t ? '（' + n.t + '）' : ''), note: n.t || '' };
+      }
+      default: return { t: n.t || '新分支', note: n.note || '' };
+    }
+  }
+
+  /* 节点的"自动子级"：记录 / 目标 / 附件，全部现读现算 */
+  function autoKids(n, ev){
+    if (n.kind !== 'node') return [];
+    const s = liveNode(ev, n.ref); if (!s) return [];
+    const lim = S.mm.density === 'detail' ? 99 : S.mm.density === 'simple' ? 0 : 3;
+    const out = [];
+    paras(s.text).slice(0, lim).forEach((p, i) => out.push({ id: n.id + '·r' + i, auto: 1, kind: 'rec', ref: s.id, i, ch: [] }));
+    if (flat(s.goal)) out.push({ id: n.id + '·g', auto: 1, kind: 'goal', ref: s.id, ch: [] });
+    (s.att || []).forEach((a, i) => out.push({ id: n.id + '·a' + i, auto: 1, kind: 'att', ref: s.id, i, ch: [] }));
+    return out;
+  }
+
+  /* ================= 2. 会话状态 ================= */
+  const S = { ev: null, mm: null, view: { k: 1, tx: 0, ty: 0 }, sel: null, multi: new Set(), undo: [], redo: [],
+              hit: '', hits: [], hi: -1, dragging: null, panning: null, docBound: false, focus: null, rt: {}, rp: {} };
+
+  const card = () => document.querySelector('#modal .modal-card.mm');
+  const stage = () => document.querySelector('.mmstage');
+  const svgG = () => document.querySelector('.mmstage g.mmroot');
+
+  const maxDepth = () => S.mm.density === 'simple' ? 1 : S.mm.density === 'detail' ? 9 : 4;
+
+  /* ================= 3. 生成：主题段聚类（整词优先，名字像人话） ================= */
+  function candsOf(s){
+    const out = [];
+    String(s || '').split(/[^\u4e00-\u9fa5A-Za-z0-9]+/).forEach(seg => {
       if (!seg) return;
       if (/[\u4e00-\u9fa5]/.test(seg)){
-        for (let i = 0; i < seg.length - 1; i++){ const t = seg.slice(i, i + 2); if (!STOP.has(t)) out.push(t); }
-        if (seg.length >= 2 && seg.length <= 6) out.push(seg);
-      } else if (seg.length >= 3) out.push(seg.toLowerCase());
+        if (seg.length >= 2 && seg.length <= 8 && !STOP.has(seg)) out.push({ t: seg, w: 3 });
+        if (seg.length > 4) for (let i = 0; i + 2 <= seg.length - 1; i++){ const b = seg.slice(i, i + 2); if (!STOP.has(b)) out.push({ t: b, w: 1 }); }
+      } else if (seg.length >= 3) out.push({ t: seg.toLowerCase(), w: 2 });
     });
     return out;
   }
 
-  function nodeBranch(n, key){
-    const b = { id: key, t: (ds(n.date) + ' ' + (n.title || '进展')).trim(), note: n.text || '', ch: [] };
-    if (n.text){
-      String(n.text).split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 3)
-        .forEach((p, k) => b.ch.push({ id: key + 't' + k, t: clip(p, 44), note: p, ch: [] }));
-    }
-    if (n.goal) b.ch.push({ id: key + 'g', t: '目标：' + clip(n.goal, 38), note: n.goal, ch: [] });
-    (n.att || []).forEach((a, k) => b.ch.push({ id: key + 'a' + k, t: '附件：' + a.name, note: [a.url, a.note].filter(Boolean).join('\n'), ch: [] }));
-    return b;
-  }
-
   function cluster(nodes){
-    const sets = nodes.map(n => new Set(tokensOf((n.title || '') + ' ' + (n.text || '') + ' ' + (n.goal || '')).slice(0, 40)));
-    const df = new Map();
-    sets.forEach(set => set.forEach(t => df.set(t, (df.get(t) || 0) + 1)));
-    const cap = Math.max(2, Math.ceil(nodes.length * 0.72));
+    const bags = nodes.map(n => {
+      const m = new Map();
+      candsOf((n.title || '') + ' ' + (n.text || '') + ' ' + (n.goal || '')).forEach(c => m.set(c.t, Math.max(m.get(c.t) || 0, c.w)));
+      return m;
+    });
+    const df = new Map(), wt = new Map();
+    bags.forEach(b => b.forEach((w, t) => { df.set(t, (df.get(t) || 0) + 1); wt.set(t, Math.max(wt.get(t) || 0, w)); }));
+    const cap = Math.max(2, Math.floor(nodes.length * 0.7));
     const keys = [...df.entries()]
       .filter(([t, c]) => c >= 2 && c <= cap && t.length >= 2)
-      .sort((a, b) => (b[1] - a[1]) || (b[0].length - a[0].length))
-      .slice(0, 5).map(x => x[0]);
+      .map(([t, c]) => ({ t, c, w: wt.get(t) || 1, s: c * 10 + (wt.get(t) || 1) * 6 + Math.min(t.length, 6) }))
+      .sort((a, b) => b.s - a.s).slice(0, 5).map(x => x.t);
+    if (!keys.length) return null;
     const groups = new Map(keys.map(k => [k, []]));
     const rest = [];
     nodes.forEach((n, i) => {
       let best = null, bs = 0;
-      keys.forEach(k => {
-        if (!sets[i].has(k)) return;
-        const s = (df.get(k) || 0) * 100 + k.length;
-        if (s > bs){ bs = s; best = k; }
-      });
+      keys.forEach(k => { const w = bags[i].get(k); if (!w) return; const s = (df.get(k) || 0) * 10 + w * 6 + k.length; if (s > bs){ bs = s; best = k; } });
       if (best) groups.get(best).push(n); else rest.push(n);
     });
     const out = [];
     keys.forEach(k => { const arr = groups.get(k); if (arr.length) out.push({ t: k, arr }); });
     if (rest.length) out.push({ t: '其他进展', arr: rest });
+    if (out.length < 2 || rest.length > nodes.length * 0.6) return null;   // 主题切不出来就退回时间分段
     return out;
   }
 
-  function byMonth(nodes){
-    const map = new Map();
+  function segments(nodes){
+    const out = [];
     nodes.forEach(n => {
-      const k = (n.date || '').slice(0, 7) || '未标注日期';
-      if (!map.has(k)) map.set(k, []);
-      map.get(k).push(n);
+      const k = (n.date || '').slice(0, 7) || '未标日期';
+      let g = out[out.length - 1];
+      if (!g || g.k !== k){ g = { k, t: k === '未标日期' ? k : k.slice(0,4) + '.' + k.slice(5,7), arr: [] }; out.push(g); }
+      g.arr.push(n);
     });
-    return [...map.entries()].map(([k, arr]) => ({ t: k === '未标注日期' ? k : k.slice(0,4) + '.' + k.slice(5,7), arr }));
+    return out;
   }
 
-  function gen(ev, mode){
-    const root = { id: 'root', t: ev.title || '未命名事件', note: '', ch: [] };
-    const meta = [(ev.category || '未分类'), ds(ev.start) + ' 起' + (ev.end ? ' → ' + ds(ev.end) : ' · 进行中'), (ev.nodes || []).length + ' 个节点'];
-    if (ev.desc) meta.push(clip(ev.desc, 90));
-    if (ev.result) meta.push('结果：' + clip(ev.result, 70));
-    root.note = meta.join(' · ');
+  function gen(ev, mode, layout, density){
+    const root = { id: 'root', kind: 'root', ch: [] };
+    const nodes = ((ev.nodes || []).slice()).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : ((a.sequence || 0) - (b.sequence || 0))));
 
-    const nodes = (ev.nodes || []).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : ((a.sequence || 0) - (b.sequence || 0))));
-
-    /* 目标分支 */
-    const goals = nodes.filter(n => n.goal && flat(n.goal));
+    const goals = nodes.filter(n => flat(n.goal));
     if (goals.length){
-      root.ch.push({ id: 'g', t: '下阶段目标 · ' + goals.length, note: '', ch: goals.map((n, i) => ({ id: 'g' + i, t: '目标：' + clip(n.goal, 34), note: ds(n.date) + ' ' + (n.title || '') + '\n' + n.goal, ch: [] })) });
+      root.ch.push({ id: 'g', kind: 'group', t: '下阶段目标 · ' + goals.length, ch: goals.map((n, i) => ({ id: 'gr' + i, kind: 'goal', ref: n.id, ch: [] })) });
     }
 
-    /* 主题 / 月份分支（主体） */
-    let groups = mode === 'date' ? byMonth(nodes) : cluster(nodes);
-    if (mode !== 'date' && groups.length < 2 && nodes.length > 2) groups = byMonth(nodes);
-    if (!groups.length && nodes.length) groups.push({ t: '全部进展', arr: nodes });
+    const groups = mode === 'date' || mode === 'time' ? segments(nodes) : (cluster(nodes) || segments(nodes));
     groups.forEach((g, gi) => {
-      const b = { id: 'g' + gi + 'x', t: g.t, note: g.arr.length + ' 个节点', ch: [] };
-      g.arr.forEach((n, ni) => b.ch.push(nodeBranch(n, b.id + '_' + ni)));
+      const b = { id: 'x' + gi, kind: mode === 'theme' ? 'theme' : 'month', t: g.t, ch: [] };
+      g.arr.forEach((n, ni) => b.ch.push({ id: 'x' + gi + '_' + ni, kind: 'node', ref: n.id, ch: [] }));
       root.ch.push(b);
     });
 
-    /* 计划分支 */
     const plans = ev.plans || [];
     if (plans.length){
-      const pb = { id: 'p', t: '计划安排 · ' + plans.length, note: '', ch: [] };
+      const pb = { id: 'p', kind: 'group', t: '计划安排 · ' + plans.length, ch: [] };
       [['day','日计划'],['week','周计划'],['month','月计划']].forEach(([sc, nm]) => {
         const arr = plans.filter(p => (p.scope || 'day') === sc);
         if (!arr.length) return;
-        pb.ch.push({ id: 'p' + sc, t: nm + ' · ' + arr.length, note: '', ch: arr.map((p, i) => ({
-          id: 'p' + sc + i,
-          t: (p.date ? ds(p.date) + ' ' : '') + p.title + (p.to ? '（每日至 ' + ds(p.to) + '）' : '') + (p.done ? ' ✓' : ''),
-          note: p.to ? '每日重复 ' + ds(p.date) + ' – ' + ds(p.to) : (p.date ? ds(p.date) : '未安排'),
-          ch: []
-        })) });
+        pb.ch.push({ id: 'p' + sc, kind: 'group', t: nm + ' · ' + arr.length, ch: arr.map((p, i) => ({ id: 'p' + sc + i, kind: 'plan', ref: p.id, ch: [] })) });
       });
       if (pb.ch.length) root.ch.push(pb);
     }
 
-    /* 附件分支 */
     if ((ev.att || []).length){
-      root.ch.push({ id: 'a', t: '附件 · ' + ev.att.length, note: '', ch: ev.att.map((a, i) => ({ id: 'a' + i, t: a.name, note: [a.url, a.note].filter(Boolean).join('\n'), ch: [] })) });
+      root.ch.push({ id: 'ea', kind: 'group', t: '附件 · ' + ev.att.length, ch: ev.att.map((a, i) => ({ id: 'ea' + i, kind: 'eat', i, t: a.name, note: [a.url, a.note].filter(Boolean).join('\n'), ch: [] })) });
     }
 
-    /* 关联事件分支 */
     const rel = (typeof LINKS !== 'undefined' ? LINKS : []).filter(l => l.a === ev.id || l.b === ev.id);
     if (rel.length){
-      root.ch.push({ id: 'r', t: '关联事件 · ' + rel.length, note: '', ch: rel.map((l, i) => {
+      root.ch.push({ id: 'lr', kind: 'group', t: '关联事件 · ' + rel.length, ch: rel.map((l, i) => {
         const other = l.a === ev.id ? l.b : l.a;
-        const oe = findLive(other);
-        return { id: 'r' + i, t: (oe ? oe.title : '（已删除）') + (l.label ? '（' + clip(l.label, 12) + '）' : ''), note: l.label || '', ch: [] };
+        return { id: 'lr' + i, kind: 'link', ref: other, t: l.label || '', ch: [] };
       }) });
     }
 
-    return { v: 1, mode: mode === 'date' ? 'date' : 'theme', edited: false, src: srcKey(ev), at: Date.now(), root };
+    return { v: 2, mode: mode === 'date' ? 'date' : mode === 'time' ? 'time' : 'theme',
+      layout: layout || 'balance', density: density || 'normal',
+      edited: false, src: srcKey(ev), at: Date.now(), root };
   }
 
-  function srcKey(ev){ return [ (ev.nodes || []).length, (ev.plans || []).length, (ev.att || []).length ].join('|'); }
+  function srcKey(ev){
+    const n = (ev.nodes || []).map(x => x.id + ':' + paras(x.text).length + ':' + (x.title || '').length).join(',');
+    return [(ev.nodes || []).length, (ev.plans || []).length, (ev.att || []).length, n.length, n].join('|');
+  }
 
-  /* ---------- 2. 测量与布局 ---------- */
-  function wrap(text, font, maxW){
+  /* ================= 4. 结构 → 渲染树 ================= */
+  function build(n, ev, d, md){
+    const lb = label(n, ev); if (!lb) return null;
+    const r = { id: n.id, src: n, kind: n.kind, t: lb.t, note: lb.note, icon: n.icon || '', color: n.color || '',
+                depth: d, auto: !!n.auto, kids: [], collapsed: !!n.collapsed };
+    if (d < md && !n.collapsed){
+      const all = autoKids(n, ev).concat((n.ch || []));
+      all.forEach(c => { const k = build(c, ev, d + 1, md); if (k) r.kids.push(k); });
+    }
+    return r;
+  }
+
+  function renderTree(){
+    let r = build(S.mm.root, S.ev, 0, maxDepth());
+    if (!r) return null;
+    S.rt = {}; S.rp = {};
+    (function walk(x){ S.rt[x.id] = x; x.kids.forEach(walk); })(r);
+    if (S.focus && S.rt[S.focus] && S.focus !== r.id) r = S.rt[S.focus];
+    return r;
+  }
+
+  /* ================= 5. 测量与布局 ================= */
+  function wrap(text, font, maxW, maxL){
     const chars = [...String(text == null ? '' : text)], lines = [];
     let cur = '';
     chars.forEach(ch => {
@@ -3254,131 +3362,195 @@ const MindMap = (() => {
       if (cur && tw(test, font) > maxW){ lines.push(cur); cur = ch; } else cur = test;
     });
     if (cur || !lines.length) lines.push(cur);
-    if (lines.length > 4){ lines.length = 4; lines[3] = lines[3].slice(0, Math.max(2, lines[3].length - 1)) + '…'; }
+    if (lines.length > maxL){ lines.length = maxL; lines[maxL - 1] = lines[maxL - 1].slice(0, Math.max(2, lines[maxL - 1].length - 1)) + '…'; }
     return lines;
   }
 
   function measure(n, d){
-    const font = FONT[Math.min(d, 2)];
-    n._l = wrap(n.t, font, MAXW[Math.min(d, 2)]);
-    const w = Math.max(...n._l.map(l => tw(l, font))) + PADX * 2 + ((n.ch && n.ch.length && !n.collapsed) ? 14 : 0);
-    n._w = Math.max(d === 0 ? 128 : 54, Math.ceil(w));
-    n._h = n._l.length * LH + PADY * 2;
-    n._font = font; (n._kids = n.ch || []).forEach(c => measure(c, d + 1));
+    const lv = Math.min(d, 4);
+    n._lv = lv; n._font = FONT[lv]; n._lh = LH[lv];
+    n._l = wrap((n.icon ? n.icon + ' ' : '') + n.t, n._font, MAXW[lv], S.mm.density === 'detail' ? 8 : 4);
+    const extra = n.kids.length ? 14 : 0;
+    n._w = Math.max(d === 0 ? 150 : 58, Math.ceil(Math.max(...n._l.map(x => tw(x, n._font))) + PADX * 2 + extra));
+    n._h = n._l.length * n._lh + PADY * 2;
+    n.kids.forEach(c => measure(c, d + 1));
   }
 
   function calcH(n){
-    if (n.collapsed || !n._kids.length) return (n._h2 = n._h);
+    if (!n.kids.length) return (n._h2 = n._h);
     let h = 0;
-    n._kids.forEach((c, i) => { h += calcH(c) + (i ? VGAP : 0); });
+    n.kids.forEach((c, i) => { h += calcH(c) + (i ? VGAP : 0); });
     return (n._h2 = Math.max(n._h, h));
   }
 
   function place(n, dir, edgeX, top){
     n._x = dir > 0 ? edgeX : edgeX - n._w;
     n._y = top + (n._h2 - n._h) / 2;
-    if (n.collapsed || !n._kids.length) return;
-    const total = n._kids.reduce((s, c, i) => s + c._h2 + (i ? VGAP : 0), 0);
+    if (!n.kids.length) return;
+    const total = n.kids.reduce((s, c, i) => s + c._h2 + (i ? VGAP : 0), 0);
     let acc = top + (n._h2 - total) / 2;
-    n._kids.forEach(c => {
-      place(c, dir, dir > 0 ? n._x + n._w + HGAP : n._x - HGAP, acc);
-      acc += c._h2 + VGAP;
-    });
+    n.kids.forEach(c => { place(c, dir, dir > 0 ? n._x + n._w + HGAP : n._x - HGAP, acc); acc += c._h2 + VGAP; });
   }
 
-  function layout(root){
-    measure(root, 0);
-    calcH(root);
+  function layoutBalance(root, oneSide){
+    measure(root, 0); calcH(root);
     root._x = -root._w / 2; root._y = -root._h / 2;
-    const kids = root._kids || [];
-    const half = Math.ceil(kids.length / 2);
+    const kids = root.kids || [];
+    const half = oneSide ? kids.length : Math.ceil(kids.length / 2);
     const side = (arr, dir) => {
       const total = arr.reduce((s, c, i) => s + c._h2 + (i ? VGAP : 0), 0);
       let acc = -total / 2;
-      arr.forEach(c => {
-        place(c, dir, dir > 0 ? root._x + root._w + HGAP : root._x - HGAP, acc);
-        acc += c._h2 + VGAP;
-      });
+      arr.forEach(c => { place(c, dir, dir > 0 ? root._x + root._w + HGAP : root._x - HGAP, acc); acc += c._h2 + VGAP; });
     };
     side(kids.slice(0, half), 1);
     side(kids.slice(half), -1);
+    root._mode = 'h';
   }
 
-  /* ---------- 3. 会话状态 ---------- */
-  const S = { ev: null, mm: null, view: { k: 1, tx: 0, ty: 0 }, sel: null, undo: [], redo: [], hit: '', dragging: null, panning: null, docBound: false };
+  function orgW(n){ const w = n.kids.length ? n.kids.reduce((s, c, i) => s + orgW(c) + (i ? HGAP : 0), 0) : 0; return (n._sw = Math.max(n._w, w)); }
+  function placeOrg(n, left, top){
+    n._x = left + (n._sw - n._w) / 2; n._y = top;
+    if (!n.kids.length) return;
+    const tot = n.kids.reduce((s, c, i) => s + c._sw + (i ? HGAP : 0), 0);
+    let x = left + (n._sw - tot) / 2;
+    const y2 = top + n._h + VGAP * 2;
+    n.kids.forEach(c => { placeOrg(c, x, y2); x += c._sw + HGAP; });
+  }
 
-  const card = () => document.querySelector('#modal .modal-card.mm');
-  const stage = () => document.querySelector('.mmstage');
-  const svgG = () => document.querySelector('.mmstage g.mmroot');
+  function layoutOrg(root){
+    measure(root, 0); orgW(root);
+    root._x = -root._w / 2; root._y = 0;
+    const tot = root.kids.reduce((s, c, i) => s + c._sw + (i ? HGAP : 0), 0);
+    let x = -tot / 2, y2 = root._h + VGAP * 2;
+    root.kids.forEach(c => { placeOrg(c, x, y2); x += c._sw + HGAP; });
+    root._mode = 'v';
+  }
 
+  const SEG = 122, RIB = 46, RROW = 34;
+  function layoutFish(root){
+    measure(root, 0);
+    root._x = 0; root._y = -root._h / 2;
+    root.kids.forEach((k, i) => {
+      const dir = i % 2 === 0 ? -1 : 1;
+      const ax = root._x - (i + 1) * SEG;
+      k._x = ax - k._w / 2; k._y = dir * RIB - k._h / 2 + (dir < 0 ? -k._h / 2 : k._h / 2) * 0;
+      let base = dir * (RIB + k._h / 2 + 14);
+      k.kids.forEach((c, j) => {
+        c._y = base + dir * (j * RROW);
+        c._x = ax - 74 - c._w;
+        c._rib = true;
+        let gy = c._y;
+        c.kids.forEach((g, m) => { g._x = c._x - 26 - g._w; g._y = gy; gy += g._lh * 1.4 + 10; });
+      });
+    });
+    root._spine = { x1: root._x, x2: root._x - (root.kids.length + 0.55) * SEG, y: 0 };
+    root._mode = 'f';
+  }
+
+  function layoutAll(root){
+    const L = S.mm.layout;
+    if (L === 'right') layoutBalance(root, true);
+    else if (L === 'org') layoutOrg(root);
+    else layoutBalance(root, false);
+  }
+
+  /* ================= 6. 绘制 ================= */
   function apply(){
     const g = svgG(); if (!g) return;
     g.setAttribute('transform', `translate(${S.view.tx.toFixed(2)},${S.view.ty.toFixed(2)}) scale(${S.view.k.toFixed(3)})`);
     const zv = document.querySelector('.mmzoom .zk'); if (zv) zv.textContent = Math.round(S.view.k * 100) + '%';
   }
 
+  function allNodes(r){ const a = []; (function w(n){ a.push(n); n.kids.forEach(w); })(r); return a; }
+
   function fit(){
-    const st = stage(); if (!st) return;
-    const all = [];
-    (function walk(n){ n._x != null && all.push(n); (n._kids || []).forEach(walk); })(S.mm.root);
-    if (!all.length) return;
+    const st = stage(); if (!st || !S._root) return;
+    const all = allNodes(S._root);
     const minX = Math.min(...all.map(n => n._x)), maxX = Math.max(...all.map(n => n._x + n._w));
     const minY = Math.min(...all.map(n => n._y)), maxY = Math.max(...all.map(n => n._y + n._h));
     const W = st.clientWidth || 1100, H = st.clientHeight || 620;
-    const k = Math.min(1.4, (W - 70) / Math.max(1, maxX - minX), (H - 70) / Math.max(1, maxY - minY));
+    const k = Math.min(1.15, (W - 80) / Math.max(1, maxX - minX), (H - 80) / Math.max(1, maxY - minY));
     S.view.k = Math.max(0.2, k);
     S.view.tx = W / 2 - S.view.k * (minX + maxX) / 2;
     S.view.ty = H / 2 - S.view.k * (minY + maxY) / 2;
     apply();
   }
 
+  function centerOn(id){
+    const st = stage(); if (!st || !S.rt[id]) return;
+    const n = S.rt[id], W = st.clientWidth, H = st.clientHeight;
+    S.view.tx = W / 2 - S.view.k * (n._x + n._w / 2);
+    S.view.ty = H / 2 - S.view.k * (n._y + n._h / 2);
+    apply();
+  }
+
+  function edgeFor(p, k){
+    const mode = (S._root && S._root._mode) || 'h';
+    if (mode === 'v'){
+      const x1 = p._x + p._w / 2, y1 = p._y + p._h, x2 = k._x + k._w / 2, y2 = k._y, my = (y1 + y2) / 2;
+      return { d: `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`, vs: true };
+    }
+    if (mode === 'f'){
+      const ax = (k._x + k._w / 2);
+      const py = 0, ky = k._y + k._h / 2;
+      return { d: `M${ax},${py} L${ax},${ky}`, fish: true };
+    }
+    const x1 = k._x > p._x ? p._x + p._w : p._x;
+    const x2 = k._x > p._x ? k._x : k._x + k._w;
+    const y1 = p._y + p._h / 2, y2 = k._y + k._h / 2, mx = (x1 + x2) / 2;
+    return { d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}` };
+  }
+
+  function boxHTML(n, d, col){
+    const selCls = (S.sel === n.id ? ' sel' : '') + (S.multi.has(n.id) ? ' msel' : '');
+    const hcls = S.hit && flat(n.t).indexOf(S.hit) >= 0 ? ' hit' : '';
+    const cur = S.hits[S.hi] === n.id ? ' hitcur' : '';
+    const { _x: x, _y: y, _w: w, _h: h } = n;
+    const r = d === 0 ? 9 : d >= 3 ? 5 : 7;
+    let fill, stroke, tc, fw;
+    if (d === 0){ fill = n.color || col; stroke = fill; tc = '#fff'; fw = 600; }
+    else if (d === 1){ fill = n.color || '#fff'; stroke = n.color || col; tc = n.color ? '#fff' : '#2E2A24'; fw = 600; }
+    else if (d === 2){ fill = 'rgba(255,255,255,.8)'; stroke = '#DCD5C6'; tc = '#4A453D'; fw = 400; }
+    else { fill = 'rgba(255,255,255,.55)'; stroke = '#E4DED0'; tc = '#6E675C'; fw = 400; }
+    const txt = n._l.map((l, i) => `<tspan x="${x + PADX}" dy="${i ? n._lh : 0}">${escH(l)}</tspan>`).join('');
+    const kids = n.kids.length;
+    const tog = kids ? `<g class="mmtoggle" data-tog="${n.id}"><circle cx="${x + w + 9}" cy="${y + h / 2}" r="${n.collapsed ? 7.5 : 6}" fill="#fff" stroke="${n.collapsed ? stroke : '#DCD5C6'}"></circle><text x="${x + w + 9}" y="${y + h / 2 + 3.2}" text-anchor="middle" font-size="9" fill="${n.collapsed ? '#5A544B' : '#B5AD9E'}">${n.collapsed ? kids : '−'}</text></g>` : '';
+    const tip = escH(flat(n.t) + (n.note ? '\n' + clip(n.note, 300) : ''));
+    return `<g class="mmn${selCls}${hcls}${cur}" data-nid="${n.id}" data-auto="${n.auto ? 1 : 0}"><title>${tip}</title>
+      <rect class="mmrect" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${d >= 3 ? 1 : 1.35}"></rect>
+      <text class="mmt" x="${x + PADX}" y="${y + PADY + n._lh / 2 + 1}" fill="${tc}" font-size="${[14,12.5,12,11.5,11][Math.min(d,4)]}" font-weight="${fw}">${txt}</text>
+      ${tog}</g>`;
+  }
+
   function draw(){
     const g = svgG(); if (!g) return;
-    const root = S.mm.root;
-    const col = S.ev ? S.ev.color : '#8C867B';
+    const root = S._root; if (!root) return;
+    const col = S.ev ? (S.ev.color || '#8C867B') : '#8C867B';
     const edges = [], boxes = [];
-    (function walk(n, d, branchCol){
-      const c = branchCol || col;
-      (n._kids || []).forEach((k, i) => {
-        if (n.collapsed) return;
-        const kc = d === 0 ? (PALETTE[(i + 2) % PALETTE.length]) : c;
-        const x1 = k._x > n._x ? n._x + n._w : n._x;
-        const x2 = k._x > n._x ? k._x : k._x + k._w;
-        const y1 = n._y + n._h / 2, y2 = k._y + k._h / 2, mx = (x1 + x2) / 2;
-        edges.push(`<path class="mme" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" stroke="${d === 0 ? kc : '#CFC6B4'}" style="opacity:${d === 0 ? .85 : .8}"></path>`);
+    const fish = root._mode === 'f';
+    (function walk(n, d, bc){
+      const c = bc || col;
+      n.kids.forEach((k, i) => {
+        const kc = d === 0 ? PALETTE[(i + 2) % PALETTE.length] : c;
+        const e = edgeFor(n, k);
+        edges.push(`<path class="mme${e.vs ? ' mme-v' : ''}" d="${e.d}" stroke="${d === 0 ? kc : '#CFC6B4'}" style="opacity:${d === 0 ? .9 : .75}"></path>`);
         walk(k, d + 1, kc);
       });
       boxes.push(boxHTML(n, d, c));
     })(root, 0, col);
+    if (fish && root._spine){
+      edges.unshift(`<path class="mmspine" d="M${root._spine.x1},0 L${root._spine.x2},0" stroke="#D8D1C2" stroke-width="2"></path>`);
+    }
     g.innerHTML = edges.join('') + boxes.join('');
     apply();
+    syncDetail();
   }
 
-  function boxHTML(n, d, col){
-    const sel = S.sel === n.id ? ' sel' : '';
-    const hit = S.hit && (flat(n.t) + ' ' + flat(n.note)).toLowerCase().indexOf(S.hit.toLowerCase()) >= 0 ? ' hit' : '';
-    const x = n._x, y = n._y, w = n._w, h = n._h;
-    const r = d === 0 ? 9 : 7;
-    let fill, stroke, tc, tweight;
-    if (d === 0){ fill = col; stroke = col; tc = '#fff'; }
-    else if (d === 1){ fill = '#fff'; stroke = col; tc = '#2E2A24'; }
-    else { fill = 'rgba(255,255,255,.78)'; stroke = '#DCD5C6'; tc = '#5A544B'; }
-    const txt = n._l.map((l, i) => `<tspan x="${x + PADX}" dy="${i ? LH : 0}">${escH(l)}</tspan>`).join('');
-    const kids = n._kids || [];
-    const tog = kids.length ? (n.collapsed
-      ? `<g class="mmtoggle" data-tog="${n.id}"><circle cx="${x + w + 9}" cy="${y + h / 2}" r="7.5" fill="#fff" stroke="${stroke}"></circle><text x="${x + w + 9}" y="${y + h / 2 + 3.4}" text-anchor="middle" font-size="9" fill="#5A544B">${kids.length}</text></g>`
-      : `<g class="mmtoggle" data-tog="${n.id}"><circle cx="${x + w + 9}" cy="${y + h / 2}" r="6" fill="#fff" stroke="${stroke}" opacity=".0"></circle><text x="${x + w + 9}" y="${y + h / 2 + 3.2}" text-anchor="middle" font-size="9" fill="#B5AD9E">−</text></g>`) : '';
-    return `<g class="mmn${sel}${hit}" data-nid="${n.id}"><title>${escH(flat(n.t) + (n.note ? '\n' + flat(n.note) : ''))}</title>
-      <rect class="mmrect" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${d === 2 ? 1 : 1.3}"></rect>
-      <text class="mmt" x="${x + PADX}" y="${y + PADY + LH / 2}" fill="${tc}" font-size="${d === 0 ? 14 : d === 1 ? 12.5 : 12}" font-weight="${d <= 1 ? 600 : 400}">${txt}</text>
-      ${tog}</g>`;
-  }
+  function renderAll(){ S._root = renderTree(); if (!S._root) return; layoutAll(S._root); draw(); }
 
-  function renderAll(){ layout(S.mm.root); draw(); }
-
-  /* ---------- 4. 数据操作 ---------- */
+  /* ================= 7. 数据操作（存结构，不存内容） ================= */
   const cloneMM = mm => JSON.parse(JSON.stringify(mm, (k, v) => (k.charAt(0) === '_' ? undefined : v)));
-  function snapshot(){ S.undo.push(cloneMM(S.mm)); if (S.undo.length > 60) S.undo.shift(); S.redo = []; }
+  function snapshot(){ S.undo.push(cloneMM(S.mm)); if (S.undo.length > 80) S.undo.shift(); S.redo = []; }
   function save(edited){
     if (edited) S.mm.edited = true;
     S.mm.src = S.ev ? srcKey(S.ev) : S.mm.src;
@@ -3386,83 +3558,123 @@ const MindMap = (() => {
     Actions.setMind(S.ev.id, cloneMM(S.mm));
   }
 
-  function find(root, id){
-    let hit = null;
-    (function walk(n, p){ if (hit) return; if (n.id === id){ hit = { n, p }; return; } (n._kids || n.ch || []).forEach(c => walk(c, n)); })(root, null);
-    return hit;
+  function findStore(id, node, p){
+    node = node || S.mm.root; p = p || null;
+    if (node.id === id) return { n: node, p };
+    for (const c of (node.ch || [])){ const r = findStore(id, c, node); if (r) return r; }
+    return null;
+  }
+
+  /* 自动子级 → 转成一个可编辑的自有节点（脱离自动跟随） */
+  function detach(id){
+    const rn = S.rt[id]; if (!rn || !rn.auto) return null;
+    const pid = (function find(r){ let hit = null; (function w(n){ if (hit) return; if (n.kids.indexOf(rn) >= 0){ hit = n; return; } n.kids.forEach(w); })(r); return hit; })(S._root);
+    if (!pid) return null;
+    const par = findStore(pid.id); if (!par) return null;
+    const nn = { id: rn.id, kind: 'text', t: rn.t, note: rn.note || '', ch: [] };
+    par.n.ch = par.n.ch || []; par.n.ch.push(nn);
+    return { n: nn, p: par.n };
   }
 
   function after(){ renderAll(); save(true); }
 
   function addChild(parentId, text){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    const auto = S.rt[parentId] && S.rt[parentId].auto;
+    const hit = auto ? detach(parentId) : findStore(parentId);
+    if (!hit) return;
     snapshot();
-    const hit = find(S.mm.root, parentId); if (!hit) return;
-    const n = hit.n; n.collapsed = false;
-    const c = { id: nid(), t: text || '新分支', note: '', ch: [] };
-    (n.ch = n.ch || []).push(c);
+    const c = { id: rid(), kind: 'text', t: text || '新分支', note: '', ch: [] };
+    hit.n.ch = hit.n.ch || []; hit.n.ch.push(c);
     S.sel = c.id; after(); editNode(c.id, 't');
   }
-  function addSibling(nodeId){
-    const hit = find(S.mm.root, nodeId); if (!hit || !hit.p) return;
+
+  function addSibling(id){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    let hit = findStore(id);
+    if (!hit && S.rt[id] && S.rt[id].auto) hit = detach(id);
+    if (!hit || !hit.p){ UI.toast('根节点没有同级'); return; }
     snapshot();
     const arr = hit.p.ch, i = arr.indexOf(hit.n);
-    const c = { id: nid(), t: '新分支', note: '', ch: [] };
+    const c = { id: rid(), kind: 'text', t: '新分支', note: '', ch: [] };
     arr.splice(i + 1, 0, c);
     S.sel = c.id; after(); editNode(c.id, 't');
   }
-  function delNode(nodeId){
-    const hit = find(S.mm.root, nodeId); if (!hit) return;
+
+  function delNode(id){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    if (S.rt[id] && S.rt[id].auto){ UI.toast('这条内容来自时间线记录，请到节点里修改'); return; }
+    const hit = findStore(id); if (!hit) return;
     if (!hit.p){ UI.toast('根节点不能删'); return; }
     snapshot();
-    const arr = hit.p.ch; arr.splice(arr.indexOf(hit.n), 1);
+    hit.p.ch.splice(hit.p.ch.indexOf(hit.n), 1);
     S.sel = hit.p.id; after();
   }
-  function toggle(nodeId){
-    const hit = find(S.mm.root, nodeId); if (!hit || !(hit.n.ch || []).length) return;
+
+  function delMulti(){
+    const ids = [...S.multi].filter(id => id !== 'root' && !(S.rt[id] && S.rt[id].auto));
+    if (!ids.length){ UI.toast('选中的都是自动内容，不能直接删'); return; }
+    snapshot();
+    ids.forEach(id => { const h = findStore(id); if (h && h.p) h.p.ch.splice(h.p.ch.indexOf(h.n), 1); });
+    S.multi.clear(); S.sel = 'root'; after();
+    UI.toast('已删除 ' + ids.length + ' 个分支');
+  }
+
+  function toggle(id){
+    const hit = findStore(id); if (!hit || !((hit.n.ch || []).length || autoKids(hit.n, S.ev).length)) return;
     hit.n.collapsed = !hit.n.collapsed; renderAll(); save(true);
   }
-  function collapseAll(){
-    (function walk(n, d){ if (d >= 2 && (n.ch || []).length) n.collapsed = true; (n.ch || []).forEach(c => walk(c, d + 1)); })(S.mm.root, 0);
-    renderAll(); save(true);
-  }
-  function expandAll(){
-    (function walk(n){ n.collapsed = false; (n.ch || []).forEach(walk); })(S.mm.root);
-    renderAll(); save(true);
-  }
-  function move(nodeId, targetId){
-    const a = find(S.mm.root, nodeId), b = find(S.mm.root, targetId);
-    if (!a || !b || !a.p || a.n === b.n) return false;
-    let p = b.n; while (p){ if (p === a.n) return false; p = p === S.mm.root ? null : (find(S.mm.root, p.id) || {}).p; }
+  function foldLevel(){ (function w(n, d){ if (d >= 2 && ((n.ch || []).length || autoKids(n, S.ev).length)) n.collapsed = true; (n.ch || []).forEach(c => w(c, d + 1)); })(S.mm.root, 0); renderAll(); save(true); }
+  function expandAll(){ (function w(n){ n.collapsed = false; (n.ch || []).forEach(w); })(S.mm.root); renderAll(); save(true); }
+
+  function move(id, targetId){
+    let a = findStore(id);
+    if (!a && S.rt[id] && S.rt[id].auto) a = detach(id);
+    const b = findStore(targetId);
+    if (!a || !b || !a.p || a.n === b.n || b.n === a.n) return false;
+    if (targetId === id) return false;
+    let p = b.n;
+    while (p){ if (p === a.n) return false; const up = findStore(p.id); p = up ? up.p : null; }
     snapshot();
     a.p.ch.splice(a.p.ch.indexOf(a.n), 1);
     b.n.ch = b.n.ch || []; b.n.ch.push(a.n); b.n.collapsed = false;
     after(); return true;
   }
 
-  /* ---------- 5. 就地编辑 ---------- */
+  function setStyle(field, val){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    const ids = S.multi.size ? [...S.multi] : (S.sel ? [S.sel] : []);
+    if (!ids.length){ UI.toast('先点一个节点'); return; }
+    const ok = ids.map(id => { const h = findStore(id); if (h){ h.n[field] = val; return 1; } return 0; }).reduce((a, b) => a + b, 0);
+    if (!ok){ UI.toast('自动内容不能单独改样式'); return; }
+    after();
+  }
+
+  /* ================= 8. 就地编辑 ================= */
   function editNode(nodeId, field){
     if (isReadOnly()){ UI.toast('回放只读'); return; }
-    const hit = find(S.mm.root, nodeId); if (!hit) return;
-    const st = stage(), g = svgG(); if (!st || !g) return;
-    const n = hit.n, k = S.view.k;
-    const x = S.view.tx + n._x * k, y = S.view.ty + n._y * k;
+    if (S.rt[nodeId] && S.rt[nodeId].auto){ UI.toast('这条内容来自时间线记录，请到节点里修改'); return; }
+    const hit = findStore(nodeId); if (!hit) return;
+    const st = stage(); if (!st) return;
+    const n = hit.n, rn = S.rt[nodeId] || { _x: 0, _y: 0, _w: 160, _h: 34 }, k = S.view.k;
+    const x = S.view.tx + rn._x * k, y = S.view.ty + rn._y * k;
     const old = document.querySelector('.mmedit'); if (old) old.remove();
     const ta = document.createElement('textarea');
     ta.className = 'mmedit';
     ta.value = field === 'note' ? (n.note || '') : (n.t || '');
     ta.style.left = Math.max(4, x - 2) + 'px';
     ta.style.top = Math.max(4, y - 2) + 'px';
-    ta.style.width = Math.max(140, Math.min(420, n._w * k + 40)) + 'px';
-    ta.style.height = Math.max(30, n._h * k + 6) + 'px';
+    ta.style.width = Math.max(160, Math.min(460, (rn._w || 160) * k + 60)) + 'px';
+    ta.style.height = Math.max(32, (rn._h || 34) * k + 8) + 'px';
     st.appendChild(ta); ta.focus(); ta.select();
     const done = ok => {
       if (!ta.parentNode) return;
       const v = ta.value.trim();
       if (ok && v !== (field === 'note' ? (n.note || '') : (n.t || ''))){
         snapshot();
-        if (field === 'note') n.note = v.slice(0, 600); else n.t = v.slice(0, 80) || '新分支';
+        if (field === 'note') n.note = v.slice(0, 800); else n.t = v.slice(0, 90) || '新分支';
         renderAll(); save(true);
-      } else { renderAll(); }
+      } else renderAll();
       ta.remove();
     };
     ta.onkeydown = e => {
@@ -3474,7 +3686,174 @@ const MindMap = (() => {
     ta.onblur = () => done(true);
   }
 
-  /* ---------- 6. 交互 ---------- */
+  /* ================= 9. 搜索 / 详情 ================= */
+  function runSearch(q){
+    S.hit = q; S.hits = []; S.hi = -1;
+    if (q && S._root){
+      (function w(n){ if (flat(n.t).indexOf(q) >= 0 || flat(n.note).indexOf(q) >= 0) S.hits.push(n.id); n.kids.forEach(w); })(S._root);
+      if (S.hits.length){ S.hi = 0; centerOn(S.hits[0]); }
+    }
+    const c = document.querySelector('.mmcount');
+    if (c) c.textContent = q ? (S.hits.length ? (S.hi + 1) + '/' + S.hits.length : '无') : '';
+    draw();
+  }
+  function stepSearch(d){
+    if (!S.hits.length) return;
+    S.hi = (S.hi + d + S.hits.length) % S.hits.length;
+    centerOn(S.hits[S.hi]);
+    const c = document.querySelector('.mmcount'); if (c) c.textContent = (S.hi + 1) + '/' + S.hits.length;
+    draw();
+  }
+
+  function syncDetail(){
+    const bar = document.querySelector('.mmdetail'); if (!bar) return;
+    const n = S.sel ? S.rt[S.sel] : null;
+    if (!n){ bar.innerHTML = '<span class="dim">点一个节点，这里显示它的完整内容（触屏也能看备注）</span>'; return; }
+    bar.innerHTML = `<b>${escH(flat(n.t))}</b>` + (n.note ? `<span class="mmnote-t">${escH(n.note)}</span>` : '<span class="dim">（没有备注）</span>') + (n.auto ? '<em class="mmd-tag">自动内容</em>' : '');
+  }
+
+  /* ================= 10. 大纲双向编辑 ================= */
+  function outlineText(){
+    const lines = [];
+    const walk = (n, d) => { (n.kids || []).forEach(k => { lines.push('  '.repeat(d) + '- ' + flat(k.t)); walk(k, d + 1); }); };
+    walk(S._root, 1);
+    return '# ' + flat(S._root.t) + '\n' + lines.join('\n');
+  }
+
+  function parseOutline(txt){
+    const lines = String(txt || '').split(/\n/).map(s => s.replace(/\t/g, '  ')).filter(s => s.trim());
+    const titleMap = new Map();
+    ((S.ev.nodes) || []).forEach(n => titleMap.set(flat(n.title), n.id));
+    const stack = [{ node: { id: rid(), kind: 'text', t: '', ch: [] }, ind: -1 }];
+    let rootLine = null;
+    lines.forEach(line => {
+      const m = line.match(/^(\s*)[-*]?\s*(.*)$/); if (!m) return;
+      const ind = m[1].length, body = m[2].replace(/^#+\s*/, '').trim(); if (!body) return;
+      if (line.trim().startsWith('#')) { rootLine = body; return; }
+      const hit = titleMap.get(body);
+      const node = hit ? { id: rid(), kind: 'node', ref: hit, ch: [] } : { id: rid(), kind: 'text', t: body, ch: [] };
+      while (stack.length > 1 && stack[stack.length - 1].ind >= ind) stack.pop();
+      stack[stack.length - 1].node.ch.push(node);
+      stack.push({ node, ind });
+    });
+    const root = { id: 'root', kind: 'root', ch: stack[0].node.ch };
+    return { root, title: rootLine };
+  }
+
+  function applyOutline(){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
+    const ta = document.querySelector('.mmoutline textarea'); if (!ta) return;
+    const parsed = parseOutline(ta.value);
+    if (!parsed.root.ch.length){ UI.toast('大纲是空的'); return; }
+    snapshot();
+    S.mm.root = parsed.root;
+    S.sel = 'root'; S.multi.clear();
+    renderAll(); save(true); fit();
+    toggleOutline(false);
+    UI.toast('已按大纲重建（标题能对上的节点仍跟着时间线走）');
+  }
+
+  function toggleOutline(on){
+    const box = document.querySelector('.mmoutline'); if (!box) return;
+    const v = on == null ? !box.classList.contains('open') : on;
+    if (v) document.querySelector('.mmoutline textarea').value = outlineText();
+    box.classList.toggle('open', v);
+  }
+
+  /* ================= 11. 导出 ================= */
+  function exportPNG(){
+    if (!S._root) return;
+    const all = allNodes(S._root);
+    const minX = Math.min(...all.map(n => n._x)) - 40, maxX = Math.max(...all.map(n => n._x + n._w)) + 60;
+    const minY = Math.min(...all.map(n => n._y)) - 40, maxY = Math.max(...all.map(n => n._y + n._h)) + 40;
+    const W = Math.ceil(maxX - minX), H = Math.ceil(maxY - minY);
+    const g = svgG().cloneNode(true);
+    g.setAttribute('transform', `translate(${-minX},${-minY})`);
+    const head = `<text x="16" y="24" font-family="sans-serif" font-size="12" fill="#A79F90">时迹 · ${escH(S.ev ? S.ev.title : '')} 思维导图 · ${new Date().toLocaleDateString('zh-CN')}</text>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#FBF8F2"/>${head}<g>${g.innerHTML}</g></svg>`;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'), s = 2;
+      c.width = W * s; c.height = H * s;
+      const cx2 = c.getContext('2d');
+      cx2.scale(s, s); cx2.fillStyle = '#FBF8F2'; cx2.fillRect(0, 0, W, H);
+      cx2.drawImage(img, 0, 0);
+      c.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = '思维导图-' + (S.ev ? S.ev.title : 'timeflow') + '.png';
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        UI.toast('已导出 PNG（' + W + '×' + H + '）');
+      }, 'image/png');
+    };
+    img.onerror = () => UI.toast('导出失败，可改用「大纲」导出文本');
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  function outline(){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([outlineText()], { type: 'text/markdown;charset=utf-8' }));
+    a.download = '思维导图-' + (S.ev ? S.ev.title : 'timeflow') + '.md';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    UI.toast('已导出 Markdown 大纲');
+  }
+
+  /* ================= 12. 界面 ================= */
+  function shell(){
+    const L = S.mm.layout, D = S.mm.density;
+    const opt = (v, cur, t) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`;
+    return `<div class="mmwrap">
+      <div class="mmtool">
+        <span class="gp">
+          <button data-mmact="child" title="给选中节点加子分支（Tab）">＋ 子节点</button>
+          <button data-mmact="sib" title="加同级分支（Enter）">＋ 同级</button>
+          <button data-mmact="rename" title="重命名（F2 / 双击）">✎</button>
+          <button data-mmact="note" title="编辑备注">备注</button>
+          <button data-mmact="del" title="删除选中（Delete）">✕</button>
+        </span>
+        <span class="gp">
+          <button data-mmact="undo" title="撤销（Ctrl+Z）">↶</button>
+          <button data-mmact="redo" title="重做（Ctrl+Shift+Z）">↷</button>
+          <button data-mmact="foldall" title="收到二级">折叠</button>
+          <button data-mmact="expandall" title="全部展开">展开</button>
+        </span>
+        <span class="gp">
+          <label class="sel">布局<select data-mmlayout>${opt('balance', L, '双侧')}${opt('right', L, '向右')}${opt('org', L, '向下')}$</select></label>
+          <label class="sel">密度<select data-mmdensity>${opt('simple', D, '精简')}${opt('normal', D, '标准')}${opt('detail', D, '详细')}</select></label>
+          <label class="sel">重排<select data-mmgen>${opt('theme', S.mm.mode, '按主题')}${opt('date', S.mm.mode, '按月份')}${opt('time', S.mm.mode, '按时间')}</select></label>
+        </span>
+        <span class="gp mmsearch-wrap"><input class="mmsearch" placeholder="搜索节点…"><span class="mmcount"></span><button data-mmact="snext" class="mini">↓</button><button data-mmact="sprev" class="mini">↑</button></span>
+        <span class="sp"></span>
+        <button data-mmact="outline">大纲</button>
+        <button data-mmact="png">导出 PNG</button>
+      </div>
+      <div class="mmstage">
+        <svg class="mmsvg"><g class="mmroot"></g></svg>
+        <div class="mmcrumb"></div>
+        <div class="mmstyle">
+          <span class="ico">${ICONS.slice(1).map(i => `<button data-mmicon="${i}" title="标记">${i}</button>`).join('')}</span>
+          <span class="sw">${['', '#B4573F', '#C98A2E', '#4C7A46', '#2F6E8C', '#6F62A8', '#B0577A', '#7A7264'].map(c => `<button data-mmcolor="${c}" class="cw" style="background:${c || 'transparent'}" title="${c || '默认'}"></button>`).join('')}</span>
+        </div>
+        <div class="mmdetail"></div>
+        <div class="mmzoom"><button data-mmact="zoomout">−</button><span class="zk">100%</span><button data-mmact="zoomin">＋</button><button data-mmact="fit">适应</button></div>
+        <div class="mmhint">滚轮缩放 · 拖空白平移 · 拖节点换父级 · Shift 点选多个 · 双击改名 · 右键更多</div>
+      </div>
+      <div class="mmoutline">
+        <div class="mmohead"><b>大纲编辑</b><span class="dim">缩进=层级，标题能对上时间线节点的会保持联动</span>
+          <span class="sp"></span><button data-mmact="oapply">应用</button><button data-mmact="oclose">关闭</button></div>
+        <textarea spellcheck="false"></textarea>
+      </div>
+      <div id="mmMenu" class="mmmenu"></div>
+    </div>`;
+  }
+
+  function updateCrumb(){
+    const c = document.querySelector('.mmcrumb'); if (!c) return;
+    if (!S.focus || !S.rt[S.focus]){ c.textContent = ''; return; }
+    c.innerHTML = `<button data-mmact="unfocus">← 返回全局</button><span>${escH(flat(S.rt[S.focus].t))}</span>`;
+    const b = c.querySelector('[data-mmact="unfocus"]'); if (b) b.onclick = () => { S.focus = null; renderAll(); fit(); updateCrumb(); };
+  }
+
   function bind(){
     const st = stage(); if (!st) return;
     st.addEventListener('wheel', e => {
@@ -3493,13 +3872,15 @@ const MindMap = (() => {
       if (tog){ e.preventDefault(); toggle(tog.dataset.tog); return; }
       const nodeEl = e.target.closest('[data-nid]');
       if (nodeEl){
-        S.sel = nodeEl.dataset.nid;
-        S.dragging = { id: nodeEl.dataset.nid, x: e.clientX, y: e.clientY, moved: false };
-        st.setPointerCapture && st.setPointerCapture(e.pointerId);
+        const id = nodeEl.dataset.nid;
+        if (e.shiftKey){ S.multi.has(id) ? S.multi.delete(id) : S.multi.add(id); S.sel = id; draw(); return; }
+        if (!S.multi.has(id)) S.multi.clear();
+        S.sel = id;
+        S.dragging = { id, x: e.clientX, y: e.clientY, moved: false };
+        try { st.setPointerCapture && st.setPointerCapture(e.pointerId); } catch(err){}
       } else {
         S.panning = { x: e.clientX, y: e.clientY, tx: S.view.tx, ty: S.view.ty };
         st.classList.add('panning');
-        S.sel = null;
       }
       draw();
     });
@@ -3520,8 +3901,6 @@ const MindMap = (() => {
       const over = el && el.closest ? el.closest('[data-nid]') : null;
       st.querySelectorAll('.mmn.drop').forEach(n => n.classList.remove('drop'));
       if (over && over.dataset.nid !== S.dragging.id) over.classList.add('drop');
-      const g = svgG();
-      if (g && S.dragging) g.style.opacity = '1';
       const src = st.querySelector(`[data-nid="${S.dragging.id}"]`);
       if (src) src.style.opacity = '.45';
     });
@@ -3530,14 +3909,13 @@ const MindMap = (() => {
       st.classList.remove('panning');
       const pan = S.panning; S.panning = null;
       const dr = S.dragging; S.dragging = null;
-      const src = st.querySelectorAll('.mmn'); src.forEach(n => { n.style.opacity = ''; n.classList.remove('drop'); });
-      if (!dr || pan) return;
-      if (!dr.moved){ return; }
+      st.querySelectorAll('.mmn').forEach(n => { n.style.opacity = ''; n.classList.remove('drop'); });
+      if (!dr || pan || !dr.moved) return;
       const el = document.elementFromPoint(e.clientX, e.clientY);
       const over = el && el.closest ? el.closest('[data-nid]') : null;
       if (over && over.dataset.nid !== dr.id){
         if (!move(dr.id, over.dataset.nid)) UI.toast('不能把一个分支拖进它自己的子节点');
-      } else { renderAll(); }
+      } else renderAll();
     });
 
     st.addEventListener('dblclick', e => {
@@ -3548,20 +3926,21 @@ const MindMap = (() => {
       const nodeEl = e.target.closest('[data-nid]');
       if (!nodeEl) return;
       e.preventDefault();
-      const hit = find(S.mm.root, nodeEl.dataset.nid); if (!hit) return;
-      S.sel = hit.n.id;
+      const id = nodeEl.dataset.nid, hit = findStore(id);
+      S.sel = id; S.multi.clear();
       const menu = document.querySelector('#mmMenu');
-      const canDel = !!hit.p;
+      const auto = S.rt[id] && S.rt[id].auto;
       menu.innerHTML = `<button data-mact="child">新建子节点</button>
-        <button data-mact="sib" ${hit.p ? '' : 'disabled'}>新建同级</button>
-        <button data-mact="rename">重命名</button>
-        <button data-mact="note">编辑备注</button>
-        <button data-mact="fold">${hit.n.collapsed ? '展开' : '折叠'}</button>
-        ${canDel ? '<button data-mact="del" class="del">删除分支</button>' : ''}`;
-      menu.style.left = Math.min(window.innerWidth - 150, e.clientX) + 'px';
-      menu.style.top = Math.min(window.innerHeight - 190, e.clientY) + 'px';
+        <button data-mact="sib" ${hit && hit.p ? '' : 'disabled'}>新建同级</button>
+        <button data-mact="rename" ${auto ? 'disabled' : ''}>重命名</button>
+        <button data-mact="note" ${auto ? 'disabled' : ''}>编辑备注</button>
+        <button data-mact="focus">聚焦此分支</button>
+        <button data-mact="fold">${S.rt[id] && S.rt[id].collapsed ? '展开' : '折叠'}</button>
+        ${hit && hit.p ? '<button data-mact="del" class="del">删除分支</button>' : ''}`;
+      menu.style.left = Math.min(window.innerWidth - 160, e.clientX) + 'px';
+      menu.style.top = Math.min(window.innerHeight - 220, e.clientY) + 'px';
       menu.classList.add('open');
-      menu.dataset.target = hit.n.id;
+      menu.dataset.target = id;
       draw();
     });
     document.addEventListener('click', e => {
@@ -3581,6 +3960,7 @@ const MindMap = (() => {
       else if (act === 'note') editNode(id, 'note');
       else if (act === 'fold') toggle(id);
       else if (act === 'del') delNode(id);
+      else if (act === 'focus'){ const rn = S.rt[id]; if (!rn || !rn.kids.length){ UI.toast('这个节点没有子级'); return; } S.focus = id === 'root' ? null : id; renderAll(); fit(); updateCrumb(); }
     };
 
     st.addEventListener('keydown', e => e.stopPropagation());
@@ -3589,130 +3969,57 @@ const MindMap = (() => {
 
   function onKey(e){
     if (!document.querySelector('.mmstage')) return;
-    if (e.target && ['TEXTAREA', 'INPUT'].includes(e.target.tagName)) return;
+    if (e.target && ['TEXTAREA', 'INPUT', 'SELECT'].includes(e.target.tagName)) return;
+    const z = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z';
+    if (z){ e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y'){ e.preventDefault(); redo(); return; }
     if (!S.sel) return;
     if (isReadOnly() && ['Tab', 'Enter', 'Delete', 'Backspace', 'F2'].includes(e.key)) return;
     if (e.key === 'Tab'){ e.preventDefault(); addChild(S.sel, ''); }
     else if (e.key === 'Enter'){ e.preventDefault(); addSibling(S.sel); }
-    else if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); delNode(S.sel); }
+    else if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); S.multi.size ? delMulti() : delNode(S.sel); }
     else if (e.key === 'F2'){ e.preventDefault(); editNode(S.sel, 't'); }
     else if (e.key === ' '){ e.preventDefault(); toggle(S.sel); }
-    else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); undo(); }
+    else if (e.key === 'Escape'){ S.focus = null; S.multi.clear(); renderAll(); fit(); updateCrumb(); }
   }
 
   function undo(){
     if (!S.undo.length){ UI.toast('没有可撤销的操作'); return; }
     S.redo.push(cloneMM(S.mm));
     const prev = S.undo.pop();
-    S.ev.mm = prev; S.mm = prev; S.sel = null;
+    S.mm = prev; S.ev.mm = prev; S.sel = null; S.multi.clear();
     renderAll(); save(true);
   }
   function redo(){
-    if (!S.redo.length) return;
+    if (!S.redo.length){ UI.toast('没有可重做的操作'); return; }
     S.undo.push(cloneMM(S.mm));
     const nx = S.redo.pop();
-    S.ev.mm = nx; S.mm = nx;
+    S.mm = nx; S.ev.mm = nx;
     renderAll(); save(true);
-  }
-
-  /* ---------- 7. 导出 ---------- */
-  function exportPNG(){
-    const st = stage(); if (!st) return;
-    const all = [];
-    (function walk(n){ all.push(n); (n._kids || []).forEach(walk); })(S.mm.root);
-    const minX = Math.min(...all.map(n => n._x)) - 40, maxX = Math.max(...all.map(n => n._x + n._w)) + 60;
-    const minY = Math.min(...all.map(n => n._y)) - 34, maxY = Math.max(...all.map(n => n._y + n._h)) + 40;
-    const W = Math.ceil(maxX - minX), H = Math.ceil(maxY - minY);
-    const g = svgG().cloneNode(true);
-    g.setAttribute('transform', `translate(${-minX},${-minY})`);
-    const head = `<text x="${16}" y="${22}" font-family="sans-serif" font-size="12" fill="#A79F90">时迹 · ${escH(S.ev ? S.ev.title : '')} 思维导图 · ${new Date().toLocaleDateString('zh-CN')}</text>`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#FBF8F2"/>${head}<g>${g.innerHTML}</g></svg>`;
-    const img = new Image();
-    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    img.onload = () => {
-      const c = document.createElement('canvas');
-      const s = 2; c.width = W * s; c.height = H * s;
-      const cx2 = c.getContext('2d');
-      cx2.scale(s, s); cx2.fillStyle = '#FBF8F2'; cx2.fillRect(0, 0, W, H);
-      cx2.drawImage(img, 0, 0);
-      c.toBlob(blob => {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = '思维导图-' + (S.ev ? S.ev.title : 'timeflow') + '.png';
-        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        UI.toast('已导出 PNG（' + W + '×' + H + '）');
-      }, 'image/png');
-    };
-    img.onerror = () => UI.toast('导出失败，请用「大纲」导出文本');
-    img.src = url;
-  }
-
-  function outline(){
-    const lines = [];
-    (function walk(n, d){ lines.push('  '.repeat(d) + (d ? '- ' : '# ') + flat(n.t) + (n.note ? '  ' + (d ? '（' + clip(n.note, 60) + '）' : '') : '')); (n._kids || []).forEach(c => walk(c, d + 1)); })(S.mm.root, 0);
-    const txt = lines.join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([txt], { type: 'text/markdown;charset=utf-8' }));
-    a.download = '思维导图-' + (S.ev ? S.ev.title : 'timeflow') + '.md';
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    UI.toast('已导出 Markdown 大纲');
-  }
-
-  /* ---------- 8. 打开弹窗 ---------- */
-  function shell(){
-    return `<div class="mmwrap">
-      <div class="mmtool">
-        <span class="gp">
-          <button data-mmact="child" title="给选中节点加子分支（Tab）">＋ 子节点</button>
-          <button data-mmact="sib" title="加同级分支（Enter）">＋ 同级</button>
-          <button data-mmact="rename" title="重命名（F2 / 双击）">✎ 改名</button>
-          <button data-mmact="note" title="给节点写备注">备注</button>
-          <button data-mmact="del" title="删除选中分支（Delete）">✕</button>
-        </span>
-        <span class="gp">
-          <button data-mmact="undo" title="撤销（Ctrl+Z）">↶</button>
-          <button data-mmact="redo" title="重做">↷</button>
-          <button data-mmact="foldall" title="只留前两级">折叠</button>
-          <button data-mmact="expandall" title="全部展开">展开</button>
-        </span>
-        <span class="gp">
-          <label class="mmgen">重新生成
-            <select data-mmgen>
-              <option value="theme" ${S.mm.mode !== 'date' ? 'selected' : ''}>按主题</option>
-              <option value="date" ${S.mm.mode === 'date' ? 'selected' : ''}>按月份</option>
-            </select>
-          </label>
-        </span>
-        <span class="gp"><input class="mmsearch" placeholder="搜索节点…"></span>
-        <span class="sp"></span>
-        <button data-mmact="png">导出 PNG</button>
-        <button data-mmact="md">大纲</button>
-      </div>
-      <div class="mmstage">
-        <svg class="mmsvg"><g class="mmroot"></g></svg>
-        <div class="mmhint">滚轮缩放 · 拖空白平移 · 拖节点到别的节点上换父级 · Tab 子节点 · Enter 同级 · F2 改名 · 右键更多</div>
-        <div class="mmzoom"><button data-mmact="zoomout">−</button><span class="zk">100%</span><button data-mmact="zoomin">＋</button><button data-mmact="fit">适应</button></div>
-      </div>
-      <div id="mmMenu" class="mmmenu"></div>
-    </div>`;
   }
 
   function bindTool(){
     const c = card(); if (!c) return;
+    const need = () => { if (!S.sel){ UI.toast('先点一个节点'); return false; } return true; };
     c.querySelectorAll('[data-mmact]').forEach(b => b.onclick = () => {
       const a = b.dataset.mmact;
-      if (a === 'child'){ if (!S.sel){ UI.toast('先点一个节点'); return; } addChild(S.sel, ''); }
-      else if (a === 'sib'){ if (!S.sel){ UI.toast('先点一个节点'); return; } addSibling(S.sel); }
-      else if (a === 'rename'){ if (!S.sel){ UI.toast('先点一个节点'); return; } editNode(S.sel, 't'); }
-      else if (a === 'note'){ if (!S.sel){ UI.toast('先点一个节点'); return; } editNode(S.sel, 'note'); }
-      else if (a === 'del'){ if (!S.sel){ UI.toast('先点一个节点'); return; } delNode(S.sel); }
+      if (a === 'child'){ if (need()) addChild(S.sel, ''); }
+      else if (a === 'sib'){ if (need()) addSibling(S.sel); }
+      else if (a === 'rename'){ if (need()) editNode(S.sel, 't'); }
+      else if (a === 'note'){ if (need()) editNode(S.sel, 'note'); }
+      else if (a === 'del'){ if (S.multi.size) delMulti(); else if (need()) delNode(S.sel); }
       else if (a === 'undo') undo();
       else if (a === 'redo') redo();
-      else if (a === 'foldall') collapseAll();
+      else if (a === 'foldall') foldLevel();
       else if (a === 'expandall') expandAll();
       else if (a === 'png') exportPNG();
-      else if (a === 'md') outline();
+      else if (a === 'outline') toggleOutline();
+      else if (a === 'oapply') applyOutline();
+      else if (a === 'oclose') toggleOutline(false);
+      else if (a === 'unfocus'){ S.focus = null; renderAll(); fit(); updateCrumb(); }
       else if (a === 'fit') fit();
+      else if (a === 'snext') stepSearch(1);
+      else if (a === 'sprev') stepSearch(-1);
       else if (a === 'zoomin' || a === 'zoomout'){
         const st = stage(), r = st.getBoundingClientRect();
         const cx = r.width / 2, cy2 = r.height / 2;
@@ -3721,38 +4028,100 @@ const MindMap = (() => {
         S.view.tx = cx - (cx - S.view.tx) * f; S.view.ty = cy2 - (cy2 - S.view.ty) * f; S.view.k = k2; apply();
       }
     });
-    const gen = c.querySelector('[data-mmgen]');
-    if (gen) gen.onchange = () => {
-      if (isReadOnly()){ UI.toast('回放只读'); return; }
-      UI.confirmBox('重新生成思维导图', '会按当前节点的最新内容重新生成，之前手动改的结构会被覆盖。', '重新生成', () => {
+
+    const tg = c.querySelector('[data-mmgen]');
+    if (tg) tg.onchange = () => {
+      if (isReadOnly()){ UI.toast('回放只读'); tg.value = S.mm.mode; return; }
+      UI.confirmBox('重新生成思维导图', '会按节点最新内容重新排一遍，手工改的结构会被覆盖。', '重新生成', () => {
         snapshot();
-        S.mm = gen(S.ev, gen2Mode());
+        S.mm = gen(S.ev, tg.value, S.mm.layout, S.mm.density);
         S.ev.mm = cloneMM(S.mm);
-        S.sel = null; renderAll(); fit(); save(false);
-        UI.toast('已按「' + (S.mm.mode === 'date' ? '月份' : '主题') + '」重新生成');
+        S.sel = 'root'; S.multi.clear(); S.focus = null;
+        renderAll(); fit(); updateCrumb(); save(false);
+        UI.toast('已按「' + ({ theme: '主题', date: '月份', time: '时间' })[S.mm.mode] + '」重新生成');
       });
     };
-    function gen2Mode(){ return c.querySelector('[data-mmgen]').value; }
+
+    const ly = c.querySelector('[data-mmlayout]');
+    if (ly) ly.onchange = () => { S.mm.layout = ly.value; renderAll(); fit(); save(false); };
+    const dn = c.querySelector('[data-mmdensity]');
+    if (dn) dn.onchange = () => { S.mm.density = dn.value; renderAll(); fit(); save(false); };
+
     const se = c.querySelector('.mmsearch');
-    if (se) se.oninput = () => { S.hit = se.value.trim(); draw(); };
-    if (isReadOnly()) c.querySelectorAll('.mmtool button').forEach(b => { if (['child','sib','rename','note','del'].includes(b.dataset.mmact)) b.disabled = true; });
+    if (se){
+      se.oninput = () => runSearch(se.value.trim());
+      se.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); stepSearch(e.shiftKey ? -1 : 1); } if (e.key === 'Escape'){ se.value = ''; runSearch(''); } };
+    }
+
+    c.querySelectorAll('[data-mmicon]').forEach(b => b.onclick = () => setStyle('icon', b.dataset.mmicon));
+    c.querySelectorAll('[data-mmcolor]').forEach(b => b.onclick = () => setStyle('color', b.dataset.mmcolor));
+
+    if (isReadOnly()){
+      c.querySelectorAll('.mmtool button').forEach(b => { if (['child','sib','rename','note','del','oapply'].includes(b.dataset.mmact)) b.disabled = true; });
+      c.querySelectorAll('.mmstyle button').forEach(b => b.disabled = true);
+    }
+  }
+
+  /* ================= 13. 打开（含 v1 迁移、自动同步新节点） ================= */
+  function migrate(ev, old){
+    const titleMap = new Map(((ev.nodes) || []).map(n => [flat(n.title), n.id]));
+    const walk = n => {
+      const raw = flat(n.t).replace(/^\d{4}\.\d{2}\.\d{2}\s*/, '');
+      const hit = titleMap.get(raw);
+      const o = { id: n.id, kind: hit ? 'node' : 'text', t: n.t, note: n.note, collapsed: !!n.collapsed, ch: [] };
+      if (hit) o.ref = hit;
+      o.ch = (n.ch || []).map(walk);
+      return o;
+    };
+    const root = walk(old.root); root.kind = 'root';
+    return { v: 2, mode: old.mode === 'date' ? 'date' : 'theme', layout: 'balance', density: 'normal',
+      edited: !!old.edited, src: old.src || '', at: Date.now(), root };
+  }
+
+  /* 编辑过的图也要跟着数据走：剔掉失效引用，把新节点收进来 */
+  function adopt(ev, target){
+    const root = (target && target.root) || S.mm.root;
+    const seen = new Set();
+    (function w(n){ if (n.ref) seen.add(n.ref); (n.ch || []).forEach(w); })(root);
+    const fresh = ((ev.nodes) || []).filter(n => !seen.has(n.id));
+    if (!fresh.length) return 0;
+    let holder = (root.ch || []).find(c => c.id === 'synced');
+    if (!holder){ holder = { id: 'synced', kind: 'group', t: '新记录', ch: [] }; root.ch.push(holder); }
+    fresh.forEach((n, i) => holder.ch.push({ id: 'synced' + Date.now().toString(36) + i, kind: 'node', ref: n.id, ch: [] }));
+    holder.t = '新记录 · ' + holder.ch.length;
+    target.edited = false;
+    return fresh.length;
   }
 
   function open(evId){
     const ev = findLive(evId); if (!ev) return;
-    S.ev = ev; S.view = { k: 1, tx: 0, ty: 0 }; S.sel = 'root'; S.undo = []; S.redo = []; S.hit = '';
+    S.ev = ev; S.view = { k: 1, tx: 0, ty: 0 }; S.sel = 'root'; S.multi = new Set();
+    S.undo = []; S.redo = []; S.hit = ''; S.hits = []; S.hi = -1; S.focus = null; S._root = null;
+
     let mm = ev.mm && ev.mm.root ? cloneMM(ev.mm) : null;
-    if (!mm){ mm = gen(ev, 'theme'); }
-    else if (!mm.edited && mm.src !== srcKey(ev)){ mm = gen(ev, mm.mode === 'date' ? 'date' : 'theme'); }
+    if (mm && mm.v !== 2) mm = migrate(ev, mm);
+    if (!mm){ mm = gen(ev, 'theme', 'balance', 'normal'); }
+    else {
+      const added = adopt(ev, mm);
+      if (added){ S.hit = ''; setTimeout(() => UI.toast('已同步 ' + added + ' 条新记录'), 400); }
+      else if (!mm.edited && mm.src !== srcKey(ev)){ mm = gen(ev, mm.mode, mm.layout, mm.density); }
+    }
     S.mm = mm;
+
     UI.open({ title: '思维导图 · ' + escH(ev.title), size: 'mm', okOnly: true, html: shell() });
     bindTool();
     renderAll();
+    updateCrumb();
     setTimeout(() => { fit(); bind(); }, 30);
+    setTimeout(() => { fit(); }, 320);
   }
 
-  return { open, gen, layout, srcKey };
+  return { open, gen, srcKey };
 })();
+
+
+
+
 /* 关系浮层 */
 const RelPop = (() => {
   let id = null;
@@ -4045,7 +4414,7 @@ const Actions = (() => {
     });
   }
 
-  /* 思维导图：整棵树存回事件（自动生成与手工编辑都走这里） */
+  /* 思维导图：整棵树存回事件（结构存这里，内容仍从节点读） */
   function setMind(id, mm){
     const ev = findLive(id); if (!ev) return false;
     const clean = normMM(mm);
@@ -5464,11 +5833,6 @@ window.TF = {
 </script>
 </body>
 </html>
-
-
-
-
-
 
 
 
