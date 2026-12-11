@@ -49,10 +49,6 @@ input,textarea,select{font-family:inherit;}
 .quad-chip{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink2);padding:4px 10px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);white-space:nowrap;flex:none;transition:.15s;}
 .quad-chip:hover{border-color:#C9C2B3;background:#fff;color:var(--ink);}
 .quad-chip b{font-weight:600;font-variant-numeric:tabular-nums;}
-/* 联动滚动开关：开着时上下滚动会带横向平移 */
-.link-chip.on{background:#EFEBE0;border-color:#CDC4AF;color:#3E3A33;}
-.link-chip i{font-style:normal;font-size:9.5px;color:#8C867B;letter-spacing:.04em;}
-.link-chip.on i{color:#6F6A5E;}
 
 .spacer{flex:1;}
 .today-txt{font-size:11.5px;color:var(--muted);letter-spacing:.04em;white-space:nowrap;flex:none;cursor:pointer;display:flex;align-items:center;}
@@ -784,7 +780,6 @@ input,textarea,select{font-family:inherit;}
   <div class="stats" id="stats"></div>
   <button class="quad-chip" id="quadBtn" title="四象限：给所有未完成项目分类（紧急 × 重要）">▦ 四象限</button>
   <button class="quad-chip" id="planBtn" title="计划表：把想做的事排到某一天（事件 × 日期）">▤ 计划表</button>
-  <button class="quad-chip link-chip" id="linkBtn" title="联动滚动：上下滚动时，横向位置按比例同步移动，顶部轨道卡片始终压在对应轨道上方">⇱ 联动 <i id="linkState">开</i></button>
   <button class="iso-chip" id="isoChip" title="点击恢复显示全部事件"></button>
   <div class="spacer"></div>
   <div class="today-txt" id="todayTxt"></div>
@@ -941,7 +936,6 @@ const state = {
   isolate:null,        /* 只看某事件及其关联/分支：事件 id，null=关闭 */
   replay:null,          /* 回放日期；非空即全局只读 */
   save:'ok', lastError:null,
-  linkScroll: (function(){ try{ return localStorage.getItem('tf.linkScroll') !== '0'; }catch(e){ return true; } })(),
 };
 
 /* 事件自身 + 一跳关系（关联线、父事件、子分支）组成"只看这些"集合 */
@@ -5545,8 +5539,6 @@ const Actions = (() => {
 function scrollToDate(d, smooth){
   const stage = document.getElementById('stage');
   const top = Math.max(0, yOf(d) - stage.clientHeight * 0.6);
-  /* 「回到今天 / 跳到日期」是定点跳转：这段时间内不做横向联动，避免连带横移 */
-  state.linkMuteUntil = Date.now() + (smooth ? 1100 : 260);
   stage.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
 }
 function scrollInitial(){
@@ -6293,45 +6285,6 @@ function showErrors(){
 
   stageEl.addEventListener('scroll', Render.syncScroll, { passive:true });
 
-  /* --- 联动滚动：纵向滚动时，横向按比例同步平移 --- */
-  let lastScrollT = stageEl.scrollTop;
-  function linkRatio(){
-    const maxL = stageEl.scrollWidth - stageEl.clientWidth;
-    const maxT = stageEl.scrollHeight - stageEl.clientHeight;
-    if (maxL <= 2 || maxT <= 2) return 0;
-    /* 让「滚到底」与「滚到最右」同步走完，比例限制在 0.2~3，避免极端布局 */
-    return Math.min(1.5, Math.max(0.2, maxL / maxT));
-  }
-  function linkTick(){
-    const t = stageEl.scrollTop, dT = t - lastScrollT;
-    lastScrollT = t;
-    if (!state.linkScroll || Math.abs(dT) < 1) return;   /* 只有横向在动时不干预，保留手动拖横条 */
-    if (Date.now() < (state.linkMuteUntil || 0)) return; /* 定点跳转期间不联动 */
-    const maxL = stageEl.scrollWidth - stageEl.clientWidth;
-    if (maxL <= 2) return;
-    const next = Math.max(0, Math.min(maxL, stageEl.scrollLeft + dT * linkRatio()));
-    if (Math.abs(next - stageEl.scrollLeft) >= 1) stageEl.scrollLeft = next;
-  }
-  stageEl.addEventListener('scroll', linkTick, { passive:true });
-
-  function syncLinkChip(){
-    const b = document.getElementById('linkBtn'), s = document.getElementById('linkState');
-    if (!b) return;
-    b.classList.toggle('on', !!state.linkScroll);
-    if (s) s.textContent = state.linkScroll ? '开' : '关';
-    b.title = state.linkScroll
-      ? '联动滚动已开：上下滚动时横向同步平移（点击关闭；拖横条或 Shift+滚轮仍可单独横移）'
-      : '联动滚动已关：上下滚动只移动竖向（点击开启）';
-  }
-  function toggleLink(){
-    state.linkScroll = !state.linkScroll;
-    try{ localStorage.setItem('tf.linkScroll', state.linkScroll ? '1' : '0'); }catch(e){}
-    lastScrollT = stageEl.scrollTop;
-    syncLinkChip();
-    UI.toast(state.linkScroll ? '联动滚动已开启' : '联动滚动已关闭');
-  }
-  syncLinkChip();
-
   /* --- 节点拖动（带合法性校验） --- */
   let drag = null;
   lanesEl.addEventListener('pointerdown', e => {
@@ -6646,8 +6599,6 @@ function showErrors(){
   if (quadBtn) quadBtn.onclick = () => formQuad();
   const planBtn = document.getElementById('planBtn');
   if (planBtn) planBtn.onclick = () => { state.planScope = 'day'; state.planDate = TODAY; formPlan(); };
-  const linkBtn = document.getElementById('linkBtn');
-  if (linkBtn) linkBtn.onclick = () => toggleLink();
   const searchInput = document.getElementById('searchInput');
   searchInput.addEventListener('input', e => { state.q = e.target.value.trim(); Render.all(); });
   searchInput.addEventListener('keydown', e => {
