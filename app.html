@@ -742,6 +742,20 @@ input,textarea,select{font-family:inherit;}
   .day-wd{font-size:8.5px;width:20px;}
   .link-label{font-size:9px;padding:1px 5px;}
 }
+/* ---- 找回密码 / 导入预览 / 同步冲突 / 首次引导 ---- */
+.gate-forgot{margin-top:10px;background:none;border:0;color:#8C867B;font-size:12.5px;text-decoration:underline;cursor:pointer;font-family:inherit;}
+.gate-forgot:hover{color:#1E1C19;}
+.olPrev p{margin:0 0 8px;font-size:13px;line-height:1.7;color:#4B473F;}
+.olPrev .olDel{color:#B4453B;}
+.cfBox{display:flex;flex-direction:column;gap:10px;}
+.cfRow{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);}
+.cfRow b{min-width:74px;font-size:13px;}
+.cfRow span{flex:1;font-size:12.5px;color:var(--muted);}
+#firstRun{position:fixed;right:22px;bottom:22px;z-index:60;}
+.frCard{width:314px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px;font-size:13px;color:var(--ink2);}
+.frCard b{display:block;font-size:14px;color:var(--ink);margin-bottom:8px;}
+.frCard ol{margin:0;padding-left:18px;line-height:1.85;}
+.frBtns{display:flex;justify-content:flex-end;margin-top:10px;}
 </style>
 </head>
 <body>
@@ -1057,7 +1071,7 @@ const Cloud = (() => {
   const SESS_KEY = 'tf.session';
   const REV_PFX = 'tf.rev.';
   let sess = null;                /* { access_token, refresh_token, expires_at, user:{id,email} } */
-  let status = 'out';             /* out | idle | sync | ok | fail */
+  let status = 'out';             /* out | idle | sync | ok | fail | conflict */
   let lastSync = 0, timer = null, rev = 0, busy = false, warnOnce = false;
 
   const readSession = () => { try{ const r = localStorage.getItem(SESS_KEY); return r ? JSON.parse(r) : null; }catch(e){ return null; } };
@@ -1131,6 +1145,82 @@ const Cloud = (() => {
     await enterAccount(r);
     return true;
   }
+  /* ---- 找回密码：发邮件 + 处理邮件里的重置链接（1 小时内有效） ---- */
+  async function recover(email){
+    if (!email) throw new Error('请填写注册邮箱');
+    await api('/auth/v1/recover', { method:'POST',
+      body:{ email: String(email).trim(), redirect_to: location.origin + location.pathname } }, false);
+    return true;
+  }
+  function recoveryTicket(){
+    const h = String(location.hash || '').replace(/^#/, '');
+    if (!h) return null;
+    let q = null;
+    try{ q = new URLSearchParams(h); }catch(e){ return null; }
+    if (q.get('type') !== 'recovery' || !q.get('access_token')) return null;
+    if (q.get('error_description')) return { error: q.get('error_description') };
+    return { access_token: q.get('access_token'), refresh_token: q.get('refresh_token') || '' };
+  }
+  async function setNewPassword(pwd){
+    await api('/auth/v1/user', { method:'PUT', body:{ password: pwd } });
+    return true;
+  }
+  function bootRecovery(){
+    const t = recoveryTicket(); if (!t) return false;
+    state.gate = true;
+    if (t.error){
+      UI.open({ title:'重置链接不可用', okOnly:true, cancel:'关闭',
+        desc:'这个链接已经失效或被使用过：' + t.error + '<br>请回到登录框重新点「忘记密码」再发一封。',
+        html:'' });
+      history.replaceState(null, '', location.pathname);
+      return true;
+    }
+    sess = { access_token: t.access_token, refresh_token: t.refresh_token, expires_at: Date.now()/1000 + 3600, user: { id:'', email:'' } };
+    UI.open({
+      title:'设置新密码',
+      desc:'邮件链接已验证（1 小时内有效）。设好新密码后，用新密码登录即可。',
+      fields:[
+        { key:'p1', label:'新密码（至少 6 位）', type:'password', placeholder:'至少 6 位' },
+        { key:'p2', label:'再输一次', type:'password', placeholder:'两次要一致' }
+      ],
+      ok:'保存新密码',
+      onSubmit: async v => {
+        if (!v.p1 || v.p1.length < 6){ UI.toast('密码至少 6 位'); return; }
+        if (v.p1 !== v.p2){ UI.toast('两次输入不一致'); return; }
+        try{
+          await setNewPassword(v.p1);
+          sess = null;
+          history.replaceState(null, '', location.pathname);
+          UI.close();
+          showGate();
+          const m = document.getElementById('gateMsg');
+          if (m) m.textContent = '密码已更新，请用新密码登录';
+          UI.toast('密码已更新');
+        }catch(err){ UI.toast('设置失败：' + ((err && err.message) || '链接可能已失效，请重新发一封')); }
+      }
+    });
+    return true;
+  }
+
+  /* ---- 首次使用三步引导（只出现一次，不挡操作） ---- */
+  function onboardMaybe(){
+    try{
+      if (!sess || state.gate || state.replay) return;
+      if (localStorage.getItem('tf.onboard') === '1') return;
+      if (EVENTS.length){ localStorage.setItem('tf.onboard', '1'); return; }
+      if (document.getElementById('firstRun')) return;
+      const box = document.createElement('div');
+      box.id = 'firstRun';
+      box.innerHTML = '<div class="frCard"><b>三步就能开始</b><ol>' +
+        '<li>在时间线上按住拖出一段区间，建第 1 个事件</li>' +
+        '<li>在事件卡片里加一条「进展」，写今天做了什么</li>' +
+        '<li>点顶部「回放」，看这段时间是怎么走过来的</li></ol>' +
+        '<div class="frBtns"><button class="btn solid" id="frOk">知道了，开始记录</button></div></div>';
+      document.body.appendChild(box);
+      document.getElementById('frOk').onclick = () => { try{ localStorage.setItem('tf.onboard','1'); }catch(e){} box.remove(); };
+    }catch(e){}
+  }
+
   async function enterAccount(r){
     adopt(r);
     hideGate();
@@ -1152,20 +1242,51 @@ const Cloud = (() => {
     }catch(err){ fail(err); }
   }
 
-  const sameEvents = (a, b) => JSON.stringify((a || []).map(e => [e.id, e.title, e.start, e.end]))
-    === JSON.stringify((b || []).map(e => [e.id, e.title, e.start, e.end]));
+/* 完整内容比较：进展、备注、关系、导图任一处不同，都算「本机有不同内容」 */
+  const sameData = (a, b) => {
+    try{
+      return JSON.stringify({ e: (a && a.events) || [], l: (a && a.links) || [] })
+          === JSON.stringify({ e: (b && b.events) || [], l: (b && b.links) || [] });
+    }catch(e){ return false; }
+  };
 
-  /* 云端为准：采纳云端；缓存里若有不同内容，先存成云端快照（历史版本可回滚），随后静默替换 */
+  async function backupRemote(revNo, data){
+    await api('/rest/v1/revisions', { method:'POST', headers:{ Prefer:'return=minimal' },
+      body:[{ user_id: sess.user.id, rev: revNo || 1, data }] });
+    pruneRevisions();
+  }
+
+  async function fetchRow(){
+    const rows = await api('/rest/v1/docs?select=rev,updated_at,data&user_id=eq.' + sess.user.id);
+    return (rows && rows[0]) || null;
+  }
+
+  /* 基于版本的条件写入：PATCH ...&rev=eq.旧版本，服务端一条 UPDATE 原子生效。
+     返回空数组 = 版本已被别的设备推进，不能覆盖。 */
+  async function writeConditional(data, baseRev){
+    const nextRev = Number(baseRev) + 1;
+    const rows = await api('/rest/v1/docs?user_id=eq.' + sess.user.id + '&rev=eq.' + Number(baseRev), {
+      method:'PATCH',
+      headers:{ Prefer:'return=representation' },
+      body:{ data, rev: nextRev, updated_at: new Date().toISOString() }
+    });
+    return (Array.isArray(rows) && rows.length) ? nextRev : 0;
+  }
+
+  /* 云端为准：采纳云端；本机若有不同内容，先备份成云端快照。
+     备份失败就停止替换并提示，绝不吞错后继续覆盖。 */
   async function adoptCloud(row, localRev, silent){
     const local = Persist.pack();
-    if (local.events.length && !sameEvents(local.events, row.data && row.data.events)){
-      try{
-        await api('/rest/v1/revisions', { method:'POST', headers:{ Prefer:'return=minimal' },
-          body:[{ user_id: sess.user.id, rev: localRev || 1, data: local }] });
-        pruneRevisions();
-      }catch(e){}
+    if ((local.events || []).length && !sameData(local, row.data)){
+      try{ await backupRemote(localRev || rev || 1, local); }
+      catch(e){
+        fail(e);
+        UI.toast('本机内容备份失败，已停止用云端覆盖本机；请检查网络后点「立即同步」重试');
+        return false;
+      }
     }
     applyRemote(row, silent);
+    return true;
   }
 
   function applyRemote(row, silent){
@@ -1177,28 +1298,107 @@ const Cloud = (() => {
     if (!silent) UI.toast('已同步云端数据 · ' + EVENTS.length + ' 个事件');
   }
 
+  /* ---- 上传：按「代数」判断是否真的同步完，上传途中的编辑会排队补传 ---- */
+  let dirtyGen = 0, syncedGen = 0, pushQueued = false, retryTimer = null, conflict = null;
+  const pending = () => (sess ? Math.max(0, dirtyGen - syncedGen) : 0);
+
+  function scheduleRetry(){
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => { if (sess && status === 'fail') push(true); }, 8000);
+  }
+
   async function push(force){
-    if (!sess || busy) return;
+    if (!sess) return;
+    if (conflict){ Render.saveBadge(); return; }        /* 有冲突未处理：不再写云端 */
+    if (busy){ pushQueued = true; return; }             /* 正在上传：记一笔，本轮结束后补传，绝不丢弃 */
     busy = true;
     try{
       await ensureToken();
-      const data = Persist.pack();
-      rev = Math.max(rev + 1, readRev() + 1);
-      await api('/rest/v1/docs?on_conflict=user_id', { method:'POST',
-        headers:{ Prefer:'resolution=merge-duplicates,return=minimal' },
-        body:[{ user_id: sess.user.id, data, rev, updated_at: new Date().toISOString() }] });
-      writeRev(rev);
-      status = 'ok'; lastSync = Date.now();
-      if (rev % 5 === 1){
-        api('/rest/v1/revisions', { method:'POST', headers:{ Prefer:'return=minimal' },
-          body:[{ user_id: sess.user.id, rev, data }] }).then(pruneRevisions).catch(() => {});
+      for (let round = 0; round < 8; round++){
+        pushQueued = false;
+        const gen = dirtyGen;
+        const data = Persist.pack();
+        let okRev = await writeConditional(data, rev);
+        if (!okRev){
+          const row = await fetchRow();
+          if (!row){
+            rev = Math.max(1, Number(readRev()) + 1);
+            await api('/rest/v1/docs?on_conflict=user_id', { method:'POST',
+              headers:{ Prefer:'resolution=merge-duplicates,return=minimal' },
+              body:[{ user_id: sess.user.id, data, rev, updated_at: new Date().toISOString() }] });
+            okRev = rev;
+          } else if (Number(row.rev) === Number(rev)){
+            rev = Number(row.rev);
+            continue;                                    /* 版本没变却没写进：刷新一轮再试 */
+          } else {
+            conflict = { remote: row, local: data };
+            rev = Number(row.rev) || rev;
+            status = 'conflict';
+            Render.saveBadge();
+            offerConflict(row, data);
+            return;
+          }
+        }
+        rev = okRev;
+        writeRev(rev);
+        syncedGen = gen;
+        lastSync = Date.now();
+        if (rev % 5 === 1){
+          api('/rest/v1/revisions', { method:'POST', headers:{ Prefer:'return=minimal' },
+            body:[{ user_id: sess.user.id, rev, data }] }).then(pruneRevisions).catch(() => {});
+        }
+        if (dirtyGen === gen && !pushQueued) break;
       }
-    }catch(err){ fail(err); }
-    finally{ busy = false; Render.saveBadge(); }
+      status = (dirtyGen === syncedGen) ? 'ok' : 'sync';
+    }catch(err){ fail(err); scheduleRetry(); }
+    finally{
+      busy = false;
+      Render.saveBadge();
+      if (pushQueued && !conflict && status !== 'fail') setTimeout(() => push(), 120);
+    }
+  }
+
+  function offerConflict(row, localData){
+    UI.open({
+      title:'检测到多设备冲突', okOnly:true, cancel:'稍后处理', size:'wide',
+      desc:'云端版本比本机新（云端 rev ' + row.rev + ' · ' + fmtTime(row.updated_at) + '），系统没有覆盖任何一方。<br>选择后，两份完整内容都会先存进「云端历史版本」，随时能找回。',
+      html:'<div class="cfBox">' +
+        '<div class="cfRow"><b>本机这份</b><span>' + ((localData && localData.events) || []).length + ' 个事件 · 还在本机</span><button class="btn solid" data-cf="local">用本机覆盖云端</button></div>' +
+        '<div class="cfRow"><b>云端这份</b><span>' + (((row.data && row.data.events) || []).length) + ' 个事件 · rev ' + row.rev + '</span><button class="btn ghost" data-cf="cloud">用云端覆盖本机</button></div>' +
+      '</div>'
+    });
+    setTimeout(() => {
+      document.querySelectorAll('#modal [data-cf]').forEach(b => {
+        b.onclick = () => { const mode = b.dataset.cf; UI.close(); resolveConflict(mode); };
+      });
+    }, 30);
+  }
+
+  async function resolveConflict(mode){
+    const c = conflict; if (!c) return;
+    try{
+      await ensureToken();
+      if (mode === 'local'){
+        await backupRemote(c.remote.rev, c.remote.data);   /* 云端那份先留档 */
+        rev = Number(c.remote.rev) || 0;
+        conflict = null; status = 'sync'; Render.saveBadge();
+        await push(true);
+        UI.toast('已用本机版本覆盖云端，云端旧版已存为历史快照');
+      } else {
+        await backupRemote(rev || 1, c.local);              /* 本机这份先留档 */
+        conflict = null;
+        applyRemote(c.remote, false);
+        syncedGen = dirtyGen;
+        UI.toast('已改用云端版本，本机版本已存为历史快照');
+      }
+    }catch(err){ fail(err); UI.toast('冲突处理失败：' + ((err && err.message) || '请稍后重试')); }
+    Render.saveBadge();
   }
 
   function onSave(){
+    dirtyGen++;                                            /* 每次写入本地都记一代，云端同步必须追上它 */
     if (!sess) return;
+    if (conflict){ Render.saveBadge(); return; }
     status = 'sync'; Render.saveBadge();
     clearTimeout(timer);
     timer = setTimeout(() => push(), 800);
@@ -1286,8 +1486,10 @@ const Cloud = (() => {
     }
   }
   function afterLoad(){
+    if (bootRecovery()) return;
     if (!sess) return;
     syncAfterLogin();
+    setTimeout(onboardMaybe, 1200);
   }
 
   function signOut(){
@@ -1311,7 +1513,8 @@ const Cloud = (() => {
   function statusText(){
     if (!sess) return '未登录';
     if (status === 'sync') return '同步中…';
-    if (status === 'fail') return '同步失败 · 可重试';
+    if (status === 'conflict') return '同步冲突 · 待处理';
+    if (status === 'fail') return '未同步 · 可重试';
     if (status === 'ok') return '已同步 · ' + timeStr(lastSync);
     return '已登录 · 待同步';
   }
@@ -1366,6 +1569,7 @@ const Cloud = (() => {
 
   async function syncNow(){
     if (!sess) return;
+    if (conflict){ offerConflict(conflict.remote, conflict.local); return; }
     UI.toast('正在同步…');
     try{
       await ensureToken();
@@ -1383,6 +1587,7 @@ const Cloud = (() => {
   let lastPull = 0;
   async function pullIfNewer(){
     if (!sess || busy || state.gate) return;
+    if (conflict || pending() > 0) return;      /* 本机有未同步内容：不拿云端覆盖 */
     const t = Date.now();
     if (t - lastPull < 15000) return;
     lastPull = t;
@@ -1410,6 +1615,7 @@ const Cloud = (() => {
       <div class="field"><label>密码</label><input type="password" id="gatePass" placeholder="至少 6 位" autocomplete="current-password"></div>
       <div class="gate-msg" id="gateMsg"></div>
       <div class="gate-btns"><button class="btn solid" id="gateLogin">登录</button><button class="btn ghost" id="gateSignup">注册新账号</button></div>
+      <button class="gate-forgot" id="gateForgot">忘记密码？用邮箱重设</button>
       <p class="gate-foot">数据保存在你的账号云端<br>换设备登录看到同一份时间线</p>
     </div>`;
     g.classList.add('on');
@@ -1429,6 +1635,17 @@ const Cloud = (() => {
     const bs = document.getElementById('gateSignup');
     if (bl) bl.onclick = () => run('login');
     if (bs) bs.onclick = () => run('signup');
+    const bf = document.getElementById('gateForgot');
+    if (bf) bf.onclick = () => UI.open({
+      title:'找回密码', ok:'发送重置邮件', cancel:'取消',
+      desc:'填注册时用的邮箱，我们会发一封带重置链接的邮件；点开链接就能设新密码（1 小时内有效）。',
+      fields:[{ key:'email', label:'注册邮箱', type:'text', value:(em.value||'').trim(), placeholder:'you@example.com' }],
+      onSubmit: async v => {
+        if (!v.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)){ UI.toast('请填一个可用的邮箱地址'); return; }
+        try{ await recover(v.email); UI.close(); msg.textContent = '重置邮件已发送，请去邮箱点链接（也看看垃圾邮件）'; }
+        catch(err){ UI.toast('发送失败：' + ((err && err.message) || '请稍后重试')); }
+      }
+    });
     [em, pw].forEach(el => el.addEventListener('keydown', ev => { if (ev.key === 'Enter'){ ev.preventDefault(); run('login'); } }));
     setTimeout(() => { try{ em.focus(); }catch(e){} }, 80);
   }
@@ -1448,9 +1665,12 @@ const Cloud = (() => {
   }catch(e){}
 
   return { boot, afterLoad, login, signup, signOut, syncNow, openAccount, openHistory,
-    statusText, signedIn, email,
+    statusText, signedIn, email, recover,
     showGate, hideGate, get gateOpen(){ return !!state.gate; },
-    get status(){ return status; }, get lastSync(){ return lastSync; }, get rev(){ return rev; }, CFG };
+    get status(){ return status; }, get lastSync(){ return lastSync; }, get rev(){ return rev; },
+    pending, resolveConflict, get conflict(){ return conflict; },
+    get gens(){ return { dirty: dirtyGen, synced: syncedGen }; },
+    _setGens(d, s){ dirtyGen = d; syncedGen = s; }, CFG };
 })();
 
 const Log = (() => {
@@ -2695,9 +2915,11 @@ const Render = (() => {
     }
     if (Cloud.signedIn()){
       const cs = Cloud.status;
-      if (cs === 'sync'){ el.className = 'save-badge sync'; el.textContent = '同步中…'; el.title = '正在推送到账号云端'; }
-      else if (cs === 'fail'){ el.className = 'save-badge fail'; el.textContent = '同步失败 · 重试中'; el.title = state.cloudError || '云端暂时连不上，稍后自动重试'; }
-      else if (cs === 'ok'){ el.className = 'save-badge cloud'; el.textContent = '已同步 · 云端'; el.title = '数据已推送到账号，其他设备可拉取'; }
+      el.onclick = () => { try{ Cloud.syncNow(); }catch(e){} };
+      if (cs === 'conflict'){ el.className = 'save-badge fail'; el.textContent = '同步冲突 · 点此处理'; el.title = '云端也被改过，点一下选择保留哪一份'; return; }
+      if (cs === 'sync'){ el.className = 'save-badge sync'; el.textContent = '同步中…' + (Cloud.pending() ? ' · 待传 ' + Cloud.pending() : ''); el.title = '正在推送到账号云端'; }
+      else if (cs === 'fail'){ el.className = 'save-badge fail'; el.textContent = '未同步 · 待重试'; el.title = (state.cloudError || '云端暂时连不上') + ' · 最后一次成功：' + (Cloud.lastSync ? new Date(Cloud.lastSync).toLocaleString('zh-CN') : '从未') + '，点这里立即重试'; }
+      else if (cs === 'ok'){ el.className = 'save-badge cloud'; el.textContent = '已同步 · 云端'; el.title = '数据已推送到账号，其他设备可拉取；最后成功 ' + (Cloud.lastSync ? new Date(Cloud.lastSync).toLocaleTimeString('zh-CN') : '—'); }
       else { el.className = 'save-badge'; el.textContent = '已登录 · 待同步'; el.title = '等待首次同步完成'; }
       return;
     }
@@ -3113,6 +3335,7 @@ const UI = (() => {
   function fieldHTML(f){
     const v = f.value == null ? '' : f.value;
     if (f.type === 'text') return `<div class="field"><label>${f.label}</label><input type="text" data-key="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder||'')}"></div>`;
+    if (f.type === 'password') return `<div class="field"><label>${f.label}</label><input type="password" data-key="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder||'')}" autocomplete="new-password"></div>`;
     if (f.type === 'date') return `<div class="field"><label>${f.label}</label><input type="date" data-key="${f.key}" value="${esc(v)}"></div>`;
     if (f.type === 'time') return `<div class="field"><label>${f.label}</label><input type="time" data-key="${f.key}" value="${esc(v || '00:00')}"></div>`;
     if (f.type === 'textarea') {
@@ -3962,69 +4185,187 @@ const MindMap = (() => {
   }
 
   /* ================= 10. 大纲双向编辑 ================= */
-  /* 基于存储树生成，聚焦或折叠时不会漏节点 */
+/* ===== 大纲：每行都对应一个稳定节点 id，回来按 id 认领，不靠标题猜 ===== */
+  function outlineSnapshot(){
+    const lines = [], map = [];
+    (function walk(n, d){
+      (n.ch || []).forEach(k => {
+        lines.push('  '.repeat(d) + '- ' + flat(k.t));
+        map.push(k.id);
+        walk(k, d + 1);
+      });
+    })(S.mm.root || S._root, 0);
+    return { title: flat((S.mm.root || S._root).t), lines, map };
+  }
+
   function outlineText(){
-    const lines = [];
-    const walk = (n, d) => { (n.ch || []).forEach(k => { lines.push('  '.repeat(d) + '- ' + flat(k.t)); walk(k, d + 1); }); };
-    walk(S.mm.root || S._root, 0);
-    return '# ' + flat((S.mm.root || S._root).t) + '\n' + lines.join('\n');
+    const sn = outlineSnapshot();
+    return '# ' + sn.title + '\n' + sn.lines.join('\n');
   }
 
-  function parseOutline(txt){
-    const lines = String(txt || '').split(/\n/).map(s => s.replace(/\t/g, '  ')).filter(s => s.trim());
-    const stack = [{ node: { id: rid(), kind: 'text', t: '', ch: [] }, ind: -1 }];
-    let rootLine = null;
-    lines.forEach(line => {
-      const m = line.match(/^(\s*)[-*]?\s*(.*)$/); if (!m) return;
-      const ind = m[1].length, body = m[2].replace(/^#+\s*/, '').trim(); if (!body) return;
-      if (line.trim().startsWith('#')) { rootLine = body; return; }
-      const node = { id: rid(), kind: 'text', t: body, ch: [] };
-      while (stack.length > 1 && stack[stack.length - 1].ind >= ind) stack.pop();
-      stack[stack.length - 1].node.ch.push(node);
-      stack.push({ node, ind });
+  function outlineParse(txt){
+    const rows = [];
+    String(txt || '').split(/\r?\n/).forEach(raw => {
+      if (!raw.trim()) return;
+      const m = raw.replace(/\t/g, '  ').match(/^(\s*)[-*]?\s*(.*)$/);
+      if (!m) return;
+      const body = m[2].replace(/^#+\s*/, '').trim();
+      if (!body) return;
+      if (raw.trim().startsWith('#')){ rows.push({ title: body }); return; }
+      rows.push({ ind: m[1].length, text: body });
     });
-    const root = { id: 'root', kind: 'root', ch: stack[0].node.ch };
-    return { root, title: rootLine };
+    return rows;
   }
 
-  /* 把大纲「套」回原树：只改文字，备注 / 图标 / 颜色 / 折叠状态全部保留 */
-  function mergeKids(node, parsed){
-    const olds = (node.ch || []).slice(), used = new Set(), out = [];
-    parsed.forEach((p, i) => {
-      let o = olds.find(x => !used.has(x) && flat(x.t) === p.t);   /* 先按文字认领，改完顺序也不丢属性 */
-      if (!o){ const cand = olds[i]; if (cand && !used.has(cand)) o = cand; }
-      if (o){
-        used.add(o); o.t = p.t;
-        mergeKids(o, p.ch || []);
-        out.push(o);
-      } else {
-        const nn = { id: rid(), kind: 'text', t: p.t, note: '', ch: [] };
-        mergeKids(nn, p.ch || []);
-        out.push(nn);
+  /* 最长公共子序列：只用来认定「这行没动」，返回 新下标 -> 旧下标 */
+  function outlineLCS(a, b){
+    const n = a.length, m = b.length;
+    const dp = [];
+    for (let i = 0; i <= n; i++) dp.push(new Int32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--)
+      for (let j = m - 1; j >= 0; j--)
+        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    const map = new Map();
+    let i = 0, j = 0;
+    while (i < n && j < m){
+      if (a[i] === b[j]){ map.set(j, i); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+      else j++;
+    }
+    return map;
+  }
+
+  function outlinePlan(rows){
+    const base = S.outlineBase || outlineSnapshot();
+    const olds = base.lines.map(x => x.trim().replace(/^[-*]\s*/, ''));
+    const news = rows.map(r => r.text);
+    const matched = outlineLCS(olds, news);
+    const items = rows.map((r, i) => {
+      const oi = matched.has(i) ? matched.get(i) : -1;
+      if (oi >= 0 && base.map[oi]) return { kind:'keep', id: base.map[oi], text: r.text, ind: r.ind };
+      return { kind:'new', text: r.text, ind: r.ind };
+    });
+    /* 差异段内「新旧条数相等」的成对改动，认作改名（属性保留），并会在预览里列出来 */
+    const gapList = [];
+    const keys = [...matched.keys()].sort((x, y) => x - y);
+    let pn = -1, po = -1;
+    keys.forEach(ni => {
+      const pi = matched.get(ni);
+      if (pi - po > 1 || ni - pn > 1) gapList.push({ os: po + 1, oc: pi - po - 1, ns: pn + 1, nc: ni - pn - 1 });
+      po = pi; pn = ni;
+    });
+    gapList.push({ os: po + 1, oc: base.map.length - po - 1, ns: pn + 1, nc: rows.length - pn - 1 });
+    gapList.forEach(g => {
+      const k = Math.min(g.oc, g.nc);
+      for (let t = 0; t < k; t++){
+        const it = items[g.ns + t];
+        const id = base.map[g.os + t];
+        if (it && it.kind === 'new' && id){ it.kind = 'rename'; it.id = id; }
       }
     });
-    node.ch = out;
+    /* 重排会让「改了名的行」落到别的差异段里：再按同层顺序 + 文字相似度认领，
+       只有像同一行（至少有共同字符）才认，完全无关的删除+新增不会被硬凑成改名 */
+    const common = (a, b) => {
+      a = String(a); b = String(b);
+      let best = 0;
+      for (let i = 0; i < a.length; i++)
+        for (let j = 0; j < b.length; j++){
+          let k = 0;
+          while (a[i + k] && a[i + k] === b[j + k]) k++;
+          if (k > best) best = k;
+        }
+      return best;
+    };
+    const matchedOld = new Set(matched.values());
+    const leftNew = items.filter(x => x.kind === 'new');
+    const leftOld = base.lines.map((ln, i) => ({ i, text: ln.trim().replace(/^[-*]\s*/, '') }))
+      .filter(x => !matchedOld.has(x.i));
+    leftNew.forEach(it => {
+      const j = leftOld.findIndex(o => o.text && common(o.text, it.text) >= Math.min(2, Math.min(o.text.length, it.text.length)));
+      if (j >= 0){
+        it.kind = 'rename'; it.id = base.map[leftOld[j].i];
+        leftOld.splice(j, 1);
+      }
+    });
+    const used = new Set(items.filter(x => x.id).map(x => x.id));
+    const deleted = base.map.filter(id => !used.has(id));
+    const byId = {};
+    (function w(n){ byId[n.id] = n; (n.ch || []).forEach(w); })(S.mm.root);
+    const delAttr = deleted.filter(id => { const n = byId[id]; return n && (flat(n.note) || n.icon || n.color); });
+    return {
+      base, items, deleted, byId,
+      stats: {
+        keep: items.filter(x => x.kind === 'keep').length,
+        renamed: items.filter(x => x.kind === 'rename').length,
+        added: items.filter(x => x.kind === 'new').length,
+        deleted: deleted.length,
+        delAttr: delAttr.length
+      }
+    };
   }
 
-  function applyOutline(){
+  function outlineAssemble(items, byId){
+    const top = [];
+    const stack = [{ ind: -1, list: top }];
+    items.forEach(it => {
+      let node = it.id ? byId[it.id] : null;
+      if (node){ node.t = it.text; }
+      else { node = { id: rid(), kind: 'text', t: it.text, note: '', ch: [] }; }
+      node.ch = [];
+      while (stack.length > 1 && stack[stack.length - 1].ind >= it.ind) stack.pop();
+      stack[stack.length - 1].list.push(node);
+      stack.push({ ind: it.ind, list: node.ch });
+    });
+    return top;
+  }
+
+  function applyOutline(force){
     if (isReadOnly()){ UI.toast('回放只读'); return; }
     const ta = document.querySelector('.mmoutline textarea'); if (!ta) return;
-    const parsed = parseOutline(ta.value);
-    if (!parsed.root.ch.length){ UI.toast('大纲是空的'); return; }
-    snapshot();
-    mergeKids(S.mm.root, parsed.root.ch);
-    if (parsed.title) S.mm.root.t = parsed.title;
-    if (!flat(S.mm.root.t)) S.mm.root.t = S.ev.title || '未命名事件';
-    S.sel = 'root'; S.multi.clear(); S.focus = null;   /* 聚焦分支可能已被删掉，面包屑要一起复位 */
-    renderAll(); save(true); fit(); updateCrumb();
-    toggleOutline(false);
-    UI.toast('已按大纲更新，原有备注与颜色都保留');
+    const rows = outlineParse(ta.value);
+    const titleRow = rows.find(r => r.title != null);
+    const body = rows.filter(r => r.title == null);
+    if (!body.length){ UI.toast('大纲是空的，至少留一行再应用'); return; }
+    const plan = outlinePlan(body);
+    const title = titleRow ? titleRow.title : '';
+    const s = plan.stats;
+    const go = () => {
+      snapshot();
+      S.mm.root.ch = outlineAssemble(plan.items, plan.byId);
+      if (title) S.mm.root.t = title;
+      if (!flat(S.mm.root.t)) S.mm.root.t = S.ev.title || '未命名事件';
+      S.sel = 'root'; S.multi.clear(); S.focus = null;
+      renderAll(); save(true); fit(); updateCrumb();
+      S.outlineBase = outlineSnapshot();
+      toggleOutline(false);
+      UI.toast('已应用：保留 ' + s.keep + ' · 改名 ' + s.renamed + ' · 新增 ' + s.added + ' · 删除 ' + s.deleted);
+    };
+    if (force){ go(); return; }
+    if (!s.renamed && !s.added && !s.deleted && title === (plan.base.title || '')){ UI.toast('大纲没有改动'); return; }
+    const delNames = plan.deleted.slice(0, 5).map(id => {
+      const n = plan.byId[id]; return n ? flat(n.t).slice(0, 12) : '';
+    }).join('、');
+    UI.open({
+      title:'大纲修改预览', okText:'确认应用', cancel:'取消',
+      desc:'先看清会改什么，再决定。确认后才会写入，取消则一个字都不动。',
+      html:'<div class="olPrev">' +
+        '<p><b>保留</b> ' + s.keep + ' 个 · <b>改名</b> ' + s.renamed + ' 个（备注/图标/颜色跟着走）</p>' +
+        '<p><b>新增</b> ' + s.added + ' 个 · <b>删除</b> ' + s.deleted + ' 个' +
+          (s.delAttr ? '，其中 <b>' + s.delAttr + ' 个带备注或颜色</b>，删除后这些内容一起消失' : '') + '</p>' +
+        (plan.deleted.length ? '<p class="olDel">将被删除：' + delNames + (plan.deleted.length > 5 ? ' 等' : '') + '</p>' : '') +
+        (title !== (plan.base.title || '') ? '<p>标题改为「' + title + '」</p>' : '') +
+      '</div>',
+      onSubmit: go
+    });
   }
 
   function toggleOutline(on){
     const box = document.querySelector('.mmoutline'); if (!box) return;
     const v = on == null ? !box.classList.contains('open') : on;
-    if (v) document.querySelector('.mmoutline textarea').value = outlineText();
+    if (v){
+      S.outlineBase = outlineSnapshot();                 /* 每行对应的节点 id 存这里 */
+      document.querySelector('.mmoutline textarea').value = outlineText();
+    }
     box.classList.toggle('open', v);
   }
 
@@ -4101,19 +4442,53 @@ const MindMap = (() => {
     UI.toast('已导出 JSON 备份');
   }
 
-  function applyImported(obj){
+  /* 导入前统计：哪些内容会因为超过保存上限被丢掉，必须先告诉人 */
+  function auditImport(mm){
+    const bad = { title: 0, note: 0 };
+    let lostDeep = 0, lostSib = 0;
+    (function walk(n, d){
+      if (!n) return;
+      if (d > 8){ lostDeep++; return; }                 /* 整棵子树都保不住 */
+      if ([...String(n.t || '')].length > 140) bad.title++;
+      if ([...String(n.note || '')].length > 1200) bad.note++;
+      const ch = Array.isArray(n.ch) ? n.ch : [];
+      if (ch.length > 120) lostSib += ch.length - 120;
+      ch.slice(0, 120).forEach(c => walk(c, d + 1));
+    })(mm.root, 0);
+    return { bad, lostDeep, lostSib, total: lostDeep + lostSib + bad.title + bad.note };
+  }
+
+  function applyImported(obj, force){
     const mm = obj && (obj.mm || (obj.root ? obj : null));
-    const clean = mm ? normMMSafe(mm) : null;
-    if (!clean || !clean.root){ UI.toast('这个文件不是有效的导图 JSON'); return; }
+    if (!mm || !mm.root){ UI.toast('这个文件不是有效的导图 JSON'); return; }
     if (isReadOnly()){ UI.toast('回放只读'); return; }
-    snapshot();
-    clean.root.id = 'root'; clean.root.kind = 'root';
-    freeze(clean, S.ev);   /* 引用类节点转文本，换事件导入也不会丢内容 */
-    S.mm = clean;
-    if (!flat(S.mm.root.t)) S.mm.root.t = (S.ev && S.ev.title) || '未命名事件';
-    S.sel = 'root'; S.multi.clear(); S.focus = null;
-    renderAll(); fit(); updateCrumb(); save(true);
-    UI.toast('已导入导图（可 Ctrl+Z 撤销）');
+    const au = auditImport(mm);
+    const clean = normMMSafe(mm);
+    if (!clean || !clean.root){ UI.toast('这个文件不是有效的导图 JSON'); return; }
+    const doImport = () => {
+      snapshot();
+      clean.root.id = 'root'; clean.root.kind = 'root';
+      freeze(clean, S.ev);   /* 引用类节点转文本，换事件导入也不会丢内容 */
+      S.mm = clean;
+      if (!flat(S.mm.root.t)) S.mm.root.t = (S.ev && S.ev.title) || '未命名事件';
+      S.sel = 'root'; S.multi.clear(); S.focus = null;
+      S.outlineBase = null;
+      renderAll(); fit(); updateCrumb(); save(true);
+      UI.close();
+      UI.toast('已导入导图（可 Ctrl+Z 撤销）');
+    };
+    if (force || !au.total){ doImport(); return; }
+    UI.open({
+      title:'导入前确认：有内容会被舍弃', ok:'仍要导入', cancel:'取消',
+      desc:'这份文件超出了导图保存上限。取消不会改动你现在的导图，原文件也不会被动过。',
+      html:'<div class="olPrev">' +
+        (au.lostDeep ? '<p>层级超过 8 层：<b>' + au.lostDeep + ' 个分支（含其子级）</b>会被舍弃</p>' : '') +
+        (au.lostSib ? '<p>单层超过 120 个分支：<b>' + au.lostSib + ' 个节点</b>会被舍弃</p>' : '') +
+        (au.bad.title ? '<p>标题超过 140 字：' + au.bad.title + ' 个会被截断</p>' : '') +
+        (au.bad.note ? '<p>备注超过 1200 字：' + au.bad.note + ' 个会被截断</p>' : '') +
+      '</div>',
+      onSubmit: doImport
+    });
   }
 
   function normMMSafe(m){
@@ -4678,7 +5053,7 @@ const MindMap = (() => {
   }
 
   return { open, gen, srcKey,
-    _t: { adopt, editNode, addChild, delNode, parseOutline, applyOutline, outlineText,
+    _t: { adopt, editNode, addChild, delNode, outlineParse, applyOutline, outlineText,
           applyImported, numbering, pasteNode, copyNode, outline, exportSVG, undo, redo,
           get mm(){ return S.mm; }, get st(){ return S; }, save } };
 })();
@@ -6410,6 +6785,7 @@ window.TF = {
   state, VIEWS, REL,
   get events(){ return EVENTS; }, get links(){ return LINKS; }, get trash(){ return TRASH; },
   get journal(){ return JOURNAL; }, get viewEvents(){ return VIEW_EVENTS; }, get viewLinks(){ return VIEW_LINKS; },
+  get MindMap(){ return MindMap; },
   setData(o){ Import.apply(o, true); Render.all(); },
   refresh(){ Render.all(); },
   exportData, exportMarkdown, buildMarkdown, showImportChoice, askClear, doMenu,
@@ -6423,6 +6799,13 @@ window.TF = {
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
 
 
 
