@@ -282,6 +282,10 @@ input,textarea,select{font-family:inherit;}
 .mmhelp .mmhbody{grid-template-columns:1fr 1fr;row-gap:7px;column-gap:14px;}
 .mmhelp .mmhbody>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .mmstylebox{width:262px;}
+.mmstyle .ico .clr{font-size:9.5px;width:20px;height:20px;color:var(--muted);}
+.mmstyle .ico .clr:hover{color:var(--ink);}
+.mmnd{pointer-events:none;}
+.mmstyle button.mini{font-size:10.5px;}
 
 /* ================= 画布 ================= */
 .stage{position:fixed;top:calc(var(--topbar) + var(--lanehdr));left:0;right:0;bottom:0;overflow:auto;overscroll-behavior:contain;}
@@ -3596,12 +3600,13 @@ const MindMap = (() => {
     if (shape === 'line'){ fill = 'none'; sw = d === 0 ? 0 : 1; }
     const txt = n._l.map((l, i) => `<tspan x="${x + PADX}" dy="${i ? n._lh : 0}">${escH(l)}</tspan>`).join('');
     const kids = n.kids.length;
+    const nd = flat(n.note) ? `<circle class="mmnd" cx="${x + w - 8}" cy="${y + 8}" r="3" fill="${sk.ink3}" opacity=".5"></circle>` : '';
     const tog = kids ? `<g class="mmtoggle" data-tog="${n.id}"><circle cx="${x + w + 9}" cy="${y + h / 2}" r="${n.collapsed ? 7.5 : 6}" fill="${sk.sub}" stroke="${n.collapsed ? stroke : sk.line}"></circle><text x="${x + w + 9}" y="${y + h / 2 + 3.2}" text-anchor="middle" font-size="9" fill="${n.collapsed ? sk.ink2 : sk.ink3}">${n.collapsed ? kids : '−'}</text></g>` : '';
     const tip = escH(flat(n.t) + (n.note ? '\n' + clip(n.note, 300) : ''));
     return `<g class="mmn${selCls}${hcls}${cur}" data-nid="${n.id}" data-auto="${n.auto ? 1 : 0}"><title>${tip}</title>
       <rect class="mmrect" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"></rect>
       <text class="mmt" x="${x + PADX}" y="${y + PADY + n._lh / 2 + 1}" fill="${tc}" font-size="${[14,12.5,12,11.5,11][Math.min(d,4)]}" font-weight="${fw}">${txt}</text>
-      ${tog}</g>`;
+      ${nd}${tog}</g>`;
   }
 
   /* 画布皮：底色、网格、连线颜色都跟着皮肤走 */
@@ -3647,6 +3652,7 @@ const MindMap = (() => {
     layoutAll(S._root); draw();
     const em = document.querySelector('.mmempty');
     if (em) em.classList.toggle('show', !S._root.kids.length);
+    syncUndo();
   }
 
   /* ================= 7. 数据操作（存结构，不存内容） ================= */
@@ -3679,15 +3685,46 @@ const MindMap = (() => {
 
   function after(){ renderAll(); save(true); }
 
+  function depthOf(id){
+    let d = 0, cur = findStore(id);
+    while (cur && cur.p){ d++; cur = findStore(cur.p.id); }
+    return d;
+  }
+
+  /* 新节点可能落在视野外（尤其画布被平移过）：必要时把它挪到中间 */
+  function ensureVisible(id){
+    const st = stage(); if (!st || !S.rt[id]) return;
+    const n = S.rt[id], k = S.view.k;
+    const x = S.view.tx + n._x * k, y = S.view.ty + n._y * k;
+    const W = st.clientWidth, H = st.clientHeight;
+    if (x < 40 || y < 40 || x + n._w * k > W - 40 || y + n._h * k > H - 120) centerOn(id);
+  }
+
+  /* 密度限制了可见层数：加到更深的层会自动把密度放开，避免「加了但看不见」 */
+  function raiseDensityFor(depth){
+    const need = depth <= 1 ? 'simple' : depth <= 4 ? 'normal' : 'detail';
+    const rank = { simple: 1, normal: 4, detail: 9 };
+    if ((rank[S.mm.density] || 4) >= depth) return false;
+    S.mm.density = need;
+    const dn = document.querySelector('[data-mmdensity]'); if (dn) dn.value = need;
+    return true;
+  }
+
   function addChild(parentId, text){
     if (isReadOnly()){ UI.toast('回放只读'); return; }
     const auto = S.rt[parentId] && S.rt[parentId].auto;
     const hit = auto ? detach(parentId) : findStore(parentId);
     if (!hit) return;
+    const d = depthOf(hit.n.id) + 1;
     snapshot();
     const c = { id: rid(), kind: 'text', t: text || '新分支', note: '', ch: [] };
     hit.n.ch = hit.n.ch || []; hit.n.ch.push(c);
-    S.sel = c.id; after(); editNode(c.id, 't');
+    S.sel = c.id;
+    const bumped = raiseDensityFor(d);
+    after();
+    if (bumped) UI.toast('已切到「' + (S.mm.density === 'detail' ? '详细' : '标准') + '」密度，新节点才显示得出来');
+    ensureVisible(c.id);
+    editNode(c.id, 't');
   }
 
   function addSibling(id){
@@ -3699,7 +3736,9 @@ const MindMap = (() => {
     const arr = hit.p.ch, i = arr.indexOf(hit.n);
     const c = { id: rid(), kind: 'text', t: '新分支', note: '', ch: [] };
     arr.splice(i + 1, 0, c);
-    S.sel = c.id; after(); editNode(c.id, 't');
+    S.sel = c.id;
+    raiseDensityFor(depthOf(c.id));
+    after(); ensureVisible(c.id); editNode(c.id, 't');
   }
 
   function delNode(id){
@@ -3753,6 +3792,7 @@ const MindMap = (() => {
   function copyNode(id){
     const hit = findStore(id); if (!hit) return false;
     S.clip = deepClone(hit.n);
+    try { localStorage.setItem('tf.mm.clip', JSON.stringify(S.clip)); } catch(e){}
     UI.toast(hit.p ? '已复制「' + clip(hit.n.t, 12) + '」及其子分支' : '已复制整张图');
     return true;
   }
@@ -3769,6 +3809,7 @@ const MindMap = (() => {
   function pasteNode(pid){
     if (isReadOnly()){ UI.toast('回放只读'); return; }
     if (!S.clip){ UI.toast('剪贴板是空的，先 Ctrl+C 复制一个分支'); return; }
+    if (S.clip.id === 'root'){ UI.toast('整张图不能粘成子级，请先选中一个分支再复制'); return; }
     const hit = findStore(pid || S.sel || 'root'); if (!hit) return;
     snapshot();
     const c = reid(S.clip);
@@ -3943,7 +3984,7 @@ const MindMap = (() => {
     g.setAttribute('transform', `translate(${-minX},${-minY})`);
     const head = `<text x="16" y="24" font-family="sans-serif" font-size="12" fill="#A79F90">时迹 · ${escH(S.ev ? S.ev.title : '')} 思维导图 · ${new Date().toLocaleDateString('zh-CN')}</text>`;
     const BG = SK().bg;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${BG}"/>${head}<g>${g.innerHTML}</g></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${BG}"/>${head}<g transform="translate(${-minX},${-minY})">${g.innerHTML}</g></svg>`;
     const img = new Image();
     img.onload = () => {
       const c = document.createElement('canvas'), s = 2;
@@ -3981,7 +4022,7 @@ const MindMap = (() => {
     g.setAttribute('transform', `translate(${-minX},${-minY})`);
     const head = `<text x="16" y="24" font-family="sans-serif" font-size="12" fill="#A79F90">时迹 · ${escH(S.ev ? S.ev.title : '')} 思维导图 · ${new Date().toLocaleDateString('zh-CN')}</text>`;
     const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${SK().bg}"/>${head}<g>${g.innerHTML}</g></svg>`;
+<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${SK().bg}"/>${head}<g transform="translate(${-minX},${-minY})">${g.innerHTML}</g></svg>`;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
     a.download = '思维导图-' + (S.ev ? S.ev.title : 'timeflow') + '.svg';
@@ -4005,6 +4046,7 @@ const MindMap = (() => {
     if (isReadOnly()){ UI.toast('回放只读'); return; }
     snapshot();
     clean.root.id = 'root'; clean.root.kind = 'root';
+    freeze(clean, S.ev);   /* 引用类节点转文本，换事件导入也不会丢内容 */
     S.mm = clean;
     if (!flat(S.mm.root.t)) S.mm.root.t = (S.ev && S.ev.title) || '未命名事件';
     S.sel = 'root'; S.multi.clear(); S.focus = null;
@@ -4092,7 +4134,7 @@ const MindMap = (() => {
         <div class="mmcrumb"></div>
         <div class="mmempty">这是一张空白导图<br><b>点「＋ 子节点」或按 Tab</b> 加第一层分支，双击改字，拖动可换父级<br><span>内容全部由你写，不会从时间线自动抓节点</span></div>
         <div class="mmstyle">
-          <span class="ico">${ICONS.slice(1).map(i => `<button data-mmicon="${i}" title="标记">${i}</button>`).join('')}</span>
+          <span class="ico"><button data-mmicon="" title="清除标记" class="clr">无</button>${ICONS.slice(1).map(i => `<button data-mmicon="${i}" title="标记">${i}</button>`).join('')}</span>
           <span class="sw">${['', '#B4573F', '#C98A2E', '#4C7A46', '#2F6E8C', '#6F62A8', '#B0577A', '#7A7264'].map(c => `<button data-mmcolor="${c}" class="cw" style="background:${c || 'transparent'}" title="${c || '默认'}"></button>`).join('')}</span>
         </div>
         <div class="mmdetail"></div>
@@ -4122,6 +4164,7 @@ const MindMap = (() => {
           <div><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> 复制/剪切/粘贴</div><div><kbd>Ctrl</kbd>+<kbd>D</kbd> 克隆一份</div>
           <div><kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销 · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> 重做</div><div><kbd>空格</kbd> 折叠/展开</div>
           <div><kbd>Ctrl</kbd>+<kbd>0</kbd> 适应画布 · <kbd>Ctrl</kbd>+<kbd>+/−</kbd> 缩放</div><div><kbd>Shift</kbd>+点 多选</div>
+          <div><kbd>Ctrl</kbd>+<kbd>A</kbd> 全选分支</div><div>双击空白处 新建分支</div>
           <div><kbd>Esc</kbd> 退出聚焦 / 取消多选</div><div><kbd>?</kbd> 打开本帮助</div>
         </div>
       </div>
@@ -4162,6 +4205,7 @@ const MindMap = (() => {
         S.dragging = { id, x: e.clientX, y: e.clientY, moved: false };
         try { st.setPointerCapture && st.setPointerCapture(e.pointerId); } catch(err){}
       } else {
+        if (!e.shiftKey && (S.sel || S.multi.size)){ S.sel = null; S.multi.clear(); }
         S.panning = { x: e.clientX, y: e.clientY, tx: S.view.tx, ty: S.view.ty };
         st.classList.add('panning');
       }
@@ -4203,7 +4247,10 @@ const MindMap = (() => {
 
     st.addEventListener('dblclick', e => {
       const nodeEl = e.target.closest('[data-nid]');
-      if (nodeEl){ e.preventDefault(); editNode(nodeEl.dataset.nid, 't'); }
+      if (nodeEl){ e.preventDefault(); editNode(nodeEl.dataset.nid, 't'); return; }
+      if (isReadOnly()) return;
+      e.preventDefault();
+      addChild(S.sel || 'root', '');
     });
     st.addEventListener('contextmenu', e => {
       const nodeEl = e.target.closest('[data-nid]');
@@ -4231,10 +4278,13 @@ const MindMap = (() => {
       menu.dataset.target = id;
       draw();
     });
-    document.addEventListener('click', e => {
-      const menu = document.querySelector('#mmMenu');
-      if (menu && menu.classList.contains('open') && !e.target.closest('#mmMenu')) menu.classList.remove('open');
-    });
+    if (!S.menuDocBound){
+      S.menuDocBound = true;
+      document.addEventListener('click', e => {
+        const menu = document.querySelector('#mmMenu');
+        if (menu && menu.classList.contains('open') && !e.target.closest('#mmMenu')) menu.classList.remove('open');
+      });
+    }
 
     const menu = document.querySelector('#mmMenu');
     menu.onclick = e => {
@@ -4271,6 +4321,14 @@ const MindMap = (() => {
     if (mod && k === 'x'){ e.preventDefault(); if (S.sel) cutNode(S.sel); return; }
     if (mod && k === 'v'){ e.preventDefault(); pasteNode(S.sel || 'root'); return; }
     if (mod && k === 'd'){ e.preventDefault(); if (S.sel) dupNode(S.sel); return; }
+    if (mod && k === 'a'){
+      e.preventDefault();
+      const ids = Object.keys(S.rt).filter(id => id !== 'root');
+      if (!ids.length){ UI.toast('图上还没有分支'); return; }
+      S.multi = new Set(ids); S.sel = 'root'; draw();
+      UI.toast('已选中 ' + ids.length + ' 个分支，可整体改标记/颜色或删除');
+      return;
+    }
     if (mod && (k === '0' || e.key === '0')){ e.preventDefault(); fit(); return; }
     if (mod && (e.key === '=' || e.key === '+' || e.key === '-')){
       e.preventDefault();
@@ -4318,6 +4376,13 @@ const MindMap = (() => {
     if (!target) return;
     S.sel = target; S.multi.clear();
     draw(); centerOn(target); updateCrumb();
+  }
+
+  function syncUndo(){
+    const c = card(); if (!c) return;
+    const u = c.querySelector('[data-mmact="undo"]'), r = c.querySelector('[data-mmact="redo"]');
+    if (u) u.disabled = !S.undo.length;
+    if (r) r.disabled = !S.redo.length;
   }
 
   function undo(){
@@ -4430,6 +4495,35 @@ const MindMap = (() => {
       rd.readAsText(f);
     };
 
+    const ot = c.querySelector('.mmoutline textarea');
+    if (ot) ot.onkeydown = e => {
+      if (e.key === 'Tab'){
+        e.preventDefault(); e.stopPropagation();
+        const p = ot.selectionStart, v = ot.value;
+        const ls = v.lastIndexOf('\n', p - 1) + 1;
+        if (e.shiftKey){
+          let cut = 0;
+          if (v.slice(ls, ls + 2) === '  ') cut = 2; else if (v[ls] === ' ') cut = 1;
+          if (cut){
+            ot.value = v.slice(0, ls) + v.slice(ls + cut);
+            ot.selectionStart = ot.selectionEnd = Math.max(ls, p - cut);
+          }
+        } else {
+          ot.value = v.slice(0, p) + '  ' + v.slice(p);
+          ot.selectionStart = ot.selectionEnd = p + 2;
+        }
+      } else if (e.key === 'Enter'){
+        e.preventDefault(); e.stopPropagation();
+        const p = ot.selectionStart, v = ot.value;
+        const ls = v.lastIndexOf('\n', p - 1) + 1;
+        const line = v.slice(ls, p);
+        const ind = (line.match(/^\s*/) || [''])[0];
+        const ins = '\n' + ind + '- ';
+        ot.value = v.slice(0, p) + ins + v.slice(ot.selectionEnd);
+        ot.selectionStart = ot.selectionEnd = p + ins.length;
+      }
+    };
+
     const se = c.querySelector('.mmsearch');
     if (se){
       se.oninput = () => runSearch(se.value.trim());
@@ -4496,6 +4590,7 @@ const MindMap = (() => {
     const ev = findLive(evId); if (!ev) return;
     S.ev = ev; S.view = { k: 1, tx: 0, ty: 0 }; S.sel = 'root'; S.multi = new Set();
     S.undo = []; S.redo = []; S.hit = ''; S.hits = []; S.hi = -1; S.focus = null; S._root = null;
+    if (!S.clip){ try { const raw = localStorage.getItem('tf.mm.clip'); if (raw) S.clip = JSON.parse(raw); } catch(e){} }
 
     let mm = ev.mm && ev.mm.root ? cloneMM(ev.mm) : null;
     if (mm && mm.v !== 2) mm = migrate(ev, mm);
@@ -4520,8 +4615,16 @@ const MindMap = (() => {
 
   return { open, gen, srcKey,
     _t: { adopt, editNode, addChild, delNode, parseOutline, applyOutline, outlineText,
+          applyImported, numbering, pasteNode, copyNode, outline, exportSVG, undo, redo,
           get mm(){ return S.mm; }, get st(){ return S; }, save } };
 })();
+
+
+
+
+
+
+
 
 
 
