@@ -1830,7 +1830,7 @@ function logDiff(beforeEv, beforeLk){
 /* 所有写操作必须经过 commit：回放只读在这里做「底层拦截」，隐藏按钮只是辅助 */
 function commit(fn, opt = {}){
   if (isReadOnly()){ UI.toast('历史回放为只读模式，请先退出回放'); return false; }
-  Hist.push();
+  if (!opt.noHist) Hist.push();
   const beforeEv = clone(EVENTS), beforeLk = clone(LINKS);
   try{
     fn();
@@ -2611,7 +2611,7 @@ const Render = (() => {
           <span class="lhDot"></span>
           <span class="lhName">${esc(ev.title)}</span>
           <span class="lhBtns">
-            <button data-mm="${ev.id}" class="mm-btn" title="思维导图：按这条事件的节点自动生成，可自由编辑">导图</button>
+            <button data-mm="${ev.id}" class="mm-btn" title="思维导图：以这条事件为根，自己整理发散">导图</button>
             <button data-iso="${ev.id}" class="iso-btn ${state.isolate===ev.id?'on':''}" title="${state.isolate===ev.id?'恢复显示全部事件':'只看这条事件及与它相关的关联 / 分支事件'}">◎</button>
             <button data-collapse="${ev.id}" title="${ev.collapsed?'点击展开这条轨道':'折叠这条轨道'}">${ev.collapsed?'▸':'▾'}</button>
           </span>
@@ -3230,6 +3230,7 @@ const MindMap = (() => {
   const MAXW = { 0:238, 1:196, 2:178, 3:164, 4:154 };
   const LH   = { 0:20, 1:18, 2:17, 3:16, 4:16 };
   const STOP = new Set(('今天 昨天 明天 完成 继续 开始 整理 添加 记录 一个 这个 那个 进行 相关 基本 改进 优化 以及 可以 已经 然后 就是 还是 没有 问题 内容 方面 部分 事情 时间 一些 很多 每天 今日 一次 之后 因为 所以 如果 我们 他们 自己 现在 目前 还有 但是 不是 这样 那种 一般 需要 主要 通过 找到 做了 一下 有点 感觉 东西 地方 时候 一下 什么 怎么 因为 几 个 条 次 第一 第二 第三 最后 一次 节点 目标 附件 计划 安排 分支 日期 其他 进展 阶段 状态 事件 主题 思维导图 时间线 任务 事项 待办 整理 工具 方法 自动 同步 设置 详情 备注 大纲 结构 上级 下级').split(/\s+/));
+  const LIM = { t: 140, note: 1200 };   /* 标题 / 备注上限，三处共用同一组常量 */
   const ICONS = ['','★','☆','✔','✕','❗','❓','⏳','💡','📌','⚠️','🔥','🧩','🎯'];
 
   /* 皮肤：一套配色同时管画布、连线、子级底色，避免拼色 */
@@ -3310,6 +3311,12 @@ const MindMap = (() => {
   /* ================= 2. 会话状态 ================= */
   const S = { ev: null, mm: null, view: { k: 1, tx: 0, ty: 0 }, sel: null, multi: new Set(), undo: [], redo: [],
               hit: '', hits: [], hi: -1, dragging: null, panning: null, docBound: false, focus: null, rt: {}, rp: {}, clip: null };
+
+  /* 剪贴板按账号隔离：换账号后不会读到别人的内容 */
+  const clipKey = () => {
+    try { const u = (typeof Cloud !== 'undefined' && Cloud.email && Cloud.email()) || 'local'; return 'tf.mm.clip:' + u; }
+    catch(e){ return 'tf.mm.clip:local'; }
+  };
 
   const card = () => document.querySelector('#modal .modal-card.mm');
   const stage = () => document.querySelector('.mmstage');
@@ -3541,11 +3548,23 @@ const MindMap = (() => {
 
   function allNodes(r){ const a = []; (function w(n){ a.push(n); n.kids.forEach(w); })(r); return a; }
 
+  /* 求包围盒用循环：节点成千上万时 Math.min(...arr) 会爆栈 */
+  function extent(nodes){
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let i = 0; i < nodes.length; i++){
+      const n = nodes[i];
+      if (n._x < minX) minX = n._x;
+      if (n._y < minY) minY = n._y;
+      if (n._x + n._w > maxX) maxX = n._x + n._w;
+      if (n._y + n._h > maxY) maxY = n._y + n._h;
+    }
+    return { minX, minY, maxX, maxY };
+  }
+
   function fit(){
     const st = stage(); if (!st || !S._root) return;
     const all = allNodes(S._root);
-    const minX = Math.min(...all.map(n => n._x)), maxX = Math.max(...all.map(n => n._x + n._w));
-    const minY = Math.min(...all.map(n => n._y)), maxY = Math.max(...all.map(n => n._y + n._h));
+    const { minX, minY, maxX, maxY } = extent(all);
     const W = st.clientWidth || 1100, H = st.clientHeight || 620;
     const k = Math.min(1.15, (W - 80) / Math.max(1, maxX - minX), (H - 80) / Math.max(1, maxY - minY));
     S.view.k = Math.max(0.2, k);
@@ -3658,10 +3677,25 @@ const MindMap = (() => {
   /* ================= 7. 数据操作（存结构，不存内容） ================= */
   const cloneMM = mm => JSON.parse(JSON.stringify(mm, (k, v) => (k.charAt(0) === '_' ? undefined : v)));
   function snapshot(){ S.undo.push(cloneMM(S.mm)); if (S.undo.length > 80) S.undo.shift(); S.redo = []; }
+  let truncWarned = false;
+  function warnTrunc(root){
+    let deep = 0, wide = 0;
+    (function w(n, d){
+      if (d > deep) deep = d;
+      const k = (n.ch || []).length; if (k > wide) wide = k;
+      (n.ch || []).forEach(c => w(c, d + 1));
+    })(root, 0);
+    if ((deep > 8 || wide > 120) && !truncWarned){
+      truncWarned = true;
+      UI.toast('导图最多保存 8 层、每层 120 个分支，超出的部分不会被保存');
+    }
+  }
+
   function save(edited){
     if (edited) S.mm.edited = true;
     S.mm.src = S.ev ? srcKey(S.ev) : S.mm.src;
     if (isReadOnly()) return;
+    warnTrunc(S.mm.root);
     Actions.setMind(S.ev.id, cloneMM(S.mm));
   }
 
@@ -3761,11 +3795,12 @@ const MindMap = (() => {
   }
 
   function toggle(id){
+    if (isReadOnly()){ UI.toast('回放只读'); return; }
     const hit = findStore(id); if (!hit || !((hit.n.ch || []).length || autoKids(hit.n, S.ev).length)) return;
     hit.n.collapsed = !hit.n.collapsed; renderAll(); save(true);
   }
-  function foldLevel(){ (function w(n, d){ if (d >= 2 && ((n.ch || []).length || autoKids(n, S.ev).length)) n.collapsed = true; (n.ch || []).forEach(c => w(c, d + 1)); })(S.mm.root, 0); renderAll(); save(true); }
-  function expandAll(){ (function w(n){ n.collapsed = false; (n.ch || []).forEach(w); })(S.mm.root); renderAll(); save(true); }
+  function foldLevel(){ if (isReadOnly()){ UI.toast('回放只读'); return; } (function w(n, d){ if (d >= 2 && ((n.ch || []).length || autoKids(n, S.ev).length)) n.collapsed = true; (n.ch || []).forEach(c => w(c, d + 1)); })(S.mm.root, 0); renderAll(); save(true); }
+  function expandAll(){ if (isReadOnly()){ UI.toast('回放只读'); return; } (function w(n){ n.collapsed = false; (n.ch || []).forEach(w); })(S.mm.root); renderAll(); save(true); }
 
   function move(id, targetId){
     let a = findStore(id);
@@ -3792,7 +3827,7 @@ const MindMap = (() => {
   function copyNode(id){
     const hit = findStore(id); if (!hit) return false;
     S.clip = deepClone(hit.n);
-    try { localStorage.setItem('tf.mm.clip', JSON.stringify(S.clip)); } catch(e){}
+    try { localStorage.setItem(clipKey(), JSON.stringify(S.clip)); } catch(e){}
     UI.toast(hit.p ? '已复制「' + clip(hit.n.t, 12) + '」及其子分支' : '已复制整张图');
     return true;
   }
@@ -3886,7 +3921,7 @@ const MindMap = (() => {
       const v = ta.value.trim();
       if (ok && v !== (field === 'note' ? (n.note || '') : (n.t || ''))){
         snapshot();
-        if (field === 'note') n.note = v.slice(0, 800); else n.t = v.slice(0, 90) || '新分支';
+        if (field === 'note') n.note = v.slice(0, LIM.note); else n.t = v.slice(0, LIM.t) || '新分支';
         renderAll(); save(true);
       } else renderAll();
       ta.remove();
@@ -3927,11 +3962,12 @@ const MindMap = (() => {
   }
 
   /* ================= 10. 大纲双向编辑 ================= */
+  /* 基于存储树生成，聚焦或折叠时不会漏节点 */
   function outlineText(){
     const lines = [];
-    const walk = (n, d) => { (n.kids || []).forEach(k => { lines.push('  '.repeat(d) + '- ' + flat(k.t)); walk(k, d + 1); }); };
-    walk(S._root, 1);
-    return '# ' + flat(S._root.t) + '\n' + lines.join('\n');
+    const walk = (n, d) => { (n.ch || []).forEach(k => { lines.push('  '.repeat(d) + '- ' + flat(k.t)); walk(k, d + 1); }); };
+    walk(S.mm.root || S._root, 0);
+    return '# ' + flat((S.mm.root || S._root).t) + '\n' + lines.join('\n');
   }
 
   function parseOutline(txt){
@@ -3951,19 +3987,38 @@ const MindMap = (() => {
     return { root, title: rootLine };
   }
 
+  /* 把大纲「套」回原树：只改文字，备注 / 图标 / 颜色 / 折叠状态全部保留 */
+  function mergeKids(node, parsed){
+    const olds = (node.ch || []).slice(), used = new Set(), out = [];
+    parsed.forEach((p, i) => {
+      let o = olds.find(x => !used.has(x) && flat(x.t) === p.t);   /* 先按文字认领，改完顺序也不丢属性 */
+      if (!o){ const cand = olds[i]; if (cand && !used.has(cand)) o = cand; }
+      if (o){
+        used.add(o); o.t = p.t;
+        mergeKids(o, p.ch || []);
+        out.push(o);
+      } else {
+        const nn = { id: rid(), kind: 'text', t: p.t, note: '', ch: [] };
+        mergeKids(nn, p.ch || []);
+        out.push(nn);
+      }
+    });
+    node.ch = out;
+  }
+
   function applyOutline(){
     if (isReadOnly()){ UI.toast('回放只读'); return; }
     const ta = document.querySelector('.mmoutline textarea'); if (!ta) return;
     const parsed = parseOutline(ta.value);
     if (!parsed.root.ch.length){ UI.toast('大纲是空的'); return; }
     snapshot();
-    S.mm.root = parsed.root;
+    mergeKids(S.mm.root, parsed.root.ch);
     if (parsed.title) S.mm.root.t = parsed.title;
     if (!flat(S.mm.root.t)) S.mm.root.t = S.ev.title || '未命名事件';
-    S.sel = 'root'; S.multi.clear();
-    renderAll(); save(true); fit();
+    S.sel = 'root'; S.multi.clear(); S.focus = null;   /* 聚焦分支可能已被删掉，面包屑要一起复位 */
+    renderAll(); save(true); fit(); updateCrumb();
     toggleOutline(false);
-    UI.toast('已按大纲重建');
+    UI.toast('已按大纲更新，原有备注与颜色都保留');
   }
 
   function toggleOutline(on){
@@ -3977,8 +4032,9 @@ const MindMap = (() => {
   function exportPNG(){
     if (!S._root) return;
     const all = allNodes(S._root);
-    const minX = Math.min(...all.map(n => n._x)) - 40, maxX = Math.max(...all.map(n => n._x + n._w)) + 60;
-    const minY = Math.min(...all.map(n => n._y)) - 40, maxY = Math.max(...all.map(n => n._y + n._h)) + 40;
+    const e0 = extent(all);
+    const minX = e0.minX - 40, maxX = e0.maxX + 60;
+    const minY = e0.minY - 40, maxY = e0.maxY + 40;
     const W = Math.ceil(maxX - minX), H = Math.ceil(maxY - minY);
     const g = svgG().cloneNode(true);
     g.setAttribute('transform', `translate(${-minX},${-minY})`);
@@ -3987,8 +4043,13 @@ const MindMap = (() => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${BG}"/>${head}<g transform="translate(${-minX},${-minY})">${g.innerHTML}</g></svg>`;
     const img = new Image();
     img.onload = () => {
-      const c = document.createElement('canvas'), s = 2;
-      c.width = W * s; c.height = H * s;
+      /* 超大图给尺寸上限，避免 canvas 直接失败 */
+      const CAP = 9000;
+      let s = 2;
+      if (Math.max(W, H) * s > CAP) s = Math.max(1, CAP / Math.max(W, H));
+      if (W * H * s * s > 1.3e8){ UI.toast('图太大，PNG 导出会失败，建议改用 SVG 或 Markdown'); return; }
+      const c = document.createElement('canvas');
+      c.width = Math.round(W * s); c.height = Math.round(H * s);
       const cx2 = c.getContext('2d');
       cx2.scale(s, s); cx2.fillStyle = BG; cx2.fillRect(0, 0, W, H);
       cx2.drawImage(img, 0, 0);
@@ -4015,8 +4076,9 @@ const MindMap = (() => {
   function exportSVG(){
     if (!S._root) return;
     const all = allNodes(S._root);
-    const minX = Math.min(...all.map(n => n._x)) - 40, maxX = Math.max(...all.map(n => n._x + n._w)) + 60;
-    const minY = Math.min(...all.map(n => n._y)) - 40, maxY = Math.max(...all.map(n => n._y + n._h)) + 40;
+    const e0 = extent(all);
+    const minX = e0.minX - 40, maxX = e0.maxX + 60;
+    const minY = e0.minY - 40, maxY = e0.maxY + 40;
     const W = Math.ceil(maxX - minX), H = Math.ceil(maxY - minY);
     const g = svgG().cloneNode(true);
     g.setAttribute('transform', `translate(${-minX},${-minY})`);
@@ -4066,7 +4128,7 @@ const MindMap = (() => {
         id: String(n.id || rid()),
         kind: KINDS.indexOf(n.kind) >= 0 ? n.kind : 'text',
         t: String(n.t || '').slice(0, 140),
-        note: String(n.note || '').slice(0, 800),
+        note: String(n.note || '').slice(0, 1200),
         icon: String(n.icon || '').slice(0, 4),
         color: String(n.color || '').slice(0, 16),
         collapsed: !!n.collapsed,
@@ -4536,6 +4598,8 @@ const MindMap = (() => {
     if (isReadOnly()){
       c.querySelectorAll('.mmtool button').forEach(b => { if (['child','sib','rename','note','del','oapply'].includes(b.dataset.mmact)) b.disabled = true; });
       c.querySelectorAll('.mmstyle button').forEach(b => b.disabled = true);
+      c.querySelectorAll('[data-mmedge],[data-mmshape],[data-mmskin],[data-mmgrid],[data-mmtpl],[data-mmexport]').forEach(el => el.disabled = true);
+      ['number','clear','foldall','expandall'].forEach(a => { const b = c.querySelector('[data-mmact="' + a + '"]'); if (b) b.disabled = true; });
     }
   }
 
@@ -4590,7 +4654,7 @@ const MindMap = (() => {
     const ev = findLive(evId); if (!ev) return;
     S.ev = ev; S.view = { k: 1, tx: 0, ty: 0 }; S.sel = 'root'; S.multi = new Set();
     S.undo = []; S.redo = []; S.hit = ''; S.hits = []; S.hi = -1; S.focus = null; S._root = null;
-    if (!S.clip){ try { const raw = localStorage.getItem('tf.mm.clip'); if (raw) S.clip = JSON.parse(raw); } catch(e){} }
+    if (!S.clip){ try { const raw = localStorage.getItem(clipKey()); if (raw) S.clip = JSON.parse(raw); } catch(e){} }
 
     let mm = ev.mm && ev.mm.root ? cloneMM(ev.mm) : null;
     if (mm && mm.v !== 2) mm = migrate(ev, mm);
@@ -4618,6 +4682,10 @@ const MindMap = (() => {
           applyImported, numbering, pasteNode, copyNode, outline, exportSVG, undo, redo,
           get mm(){ return S.mm; }, get st(){ return S; }, save } };
 })();
+
+
+
+
 
 
 
@@ -4940,7 +5008,7 @@ const Actions = (() => {
     const ev = findLive(id); if (!ev) return false;
     const clean = normMM(mm);
     if (!clean) return false;
-    return commit(() => { ev.mm = clean; ev.updatedAt = Date.now(); }, { silent: true });
+    return commit(() => { ev.mm = clean; ev.updatedAt = Date.now(); }, { silent: true, noHist: true });
   }
 
   function attach(kind, id, nodeId, p){
@@ -6139,6 +6207,7 @@ function showErrors(){
       return;
     }
     if (typing) return;
+    if (document.querySelector('.mmstage')) return;   /* 导图打开时全局快捷键让位：Ctrl+Z 只回退导图一步 */
     if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !UI.isOpen){ e.preventDefault(); formQuad(); return; }
     if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !UI.isOpen){ e.preventDefault(); formPlan(); return; }
     if (state.replay && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){
