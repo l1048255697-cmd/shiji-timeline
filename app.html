@@ -1157,9 +1157,13 @@ const Cloud = (() => {
     if (!h) return null;
     let q = null;
     try{ q = new URLSearchParams(h); }catch(e){ return null; }
-    if (q.get('type') !== 'recovery' || !q.get('access_token')) return null;
-    if (q.get('error_description')) return { error: q.get('error_description') };
-    return { access_token: q.get('access_token'), refresh_token: q.get('refresh_token') || '' };
+    const err = q.get('error_description') || q.get('error');
+    const type = q.get('type');
+    const tok = q.get('access_token');
+    if (err) return { error: String(err).replace(/\+/g, ' ') };   /* 过期 / 已被使用的链接会带错误描述 */
+    if (type === 'recovery' && !tok) return { error: '链接里没有有效的重置令牌（可能已被使用，或链接被聊天工具截断）' };
+    if (!tok) return null;                                        /* 不是重置链接，交给正常流程 */
+    return { access_token: tok, refresh_token: q.get('refresh_token') || '' };
   }
   async function setNewPassword(pwd){
     await api('/auth/v1/user', { method:'PUT', body:{ password: pwd } });
@@ -1169,10 +1173,13 @@ const Cloud = (() => {
     const t = recoveryTicket(); if (!t) return false;
     state.gate = true;
     if (t.error){
-      UI.open({ title:'重置链接不可用', okOnly:true, cancel:'关闭',
-        desc:'这个链接已经失效或被使用过：' + t.error + '<br>请回到登录框重新点「忘记密码」再发一封。',
-        html:'' });
       history.replaceState(null, '', location.pathname);
+      showGate();
+      const gm = document.getElementById('gateMsg');
+      if (gm) gm.textContent = '重置链接不可用：' + t.error;
+      UI.open({ title:'重置链接不可用', okOnly:true, cancel:'关闭',
+        desc:'原因：' + t.error + '<br>回到登录框点「忘记密码？用邮箱重设」可以再发一封（新链接 1 小时内有效）。',
+        html:'' });
       return true;
     }
     sess = { access_token: t.access_token, refresh_token: t.refresh_token, expires_at: Date.now()/1000 + 3600, user: { id:'', email:'' } };
@@ -1196,7 +1203,10 @@ const Cloud = (() => {
           const m = document.getElementById('gateMsg');
           if (m) m.textContent = '密码已更新，请用新密码登录';
           UI.toast('密码已更新');
-        }catch(err){ UI.toast('设置失败：' + ((err && err.message) || '链接可能已失效，请重新发一封')); }
+        }catch(err){
+          const m = (err && err.message) || '';
+          UI.toast(/expired|invalid|token/i.test(m) ? '链接已失效，请回到登录框重新发一封重置邮件' : ('设置失败：' + (m || '请稍后重试')));
+        }
       }
     });
     return true;
@@ -1322,10 +1332,22 @@ const Cloud = (() => {
         if (!okRev){
           const row = await fetchRow();
           if (!row){
+            /* 首次创建：用 ignore-duplicates。两台设备同时首建时，后到的不能盖掉先到的 */
             rev = Math.max(1, Number(readRev()) + 1);
-            await api('/rest/v1/docs?on_conflict=user_id', { method:'POST',
-              headers:{ Prefer:'resolution=merge-duplicates,return=minimal' },
+            const ins = await api('/rest/v1/docs?on_conflict=user_id', { method:'POST',
+              headers:{ Prefer:'resolution=ignore-duplicates,return=representation' },
               body:[{ user_id: sess.user.id, data, rev, updated_at: new Date().toISOString() }] });
+            if (!(Array.isArray(ins) && ins.length)){
+              const row2 = await fetchRow();
+              if (row2){
+                conflict = { remote: row2, local: data };
+                rev = Number(row2.rev) || rev;
+                status = 'conflict';
+                Render.saveBadge();
+                offerConflict(row2, data);
+                return;
+              }
+            }
             okRev = rev;
           } else if (Number(row.rev) === Number(rev)){
             rev = Number(row.rev);
@@ -1385,7 +1407,9 @@ const Cloud = (() => {
         await push(true);
         UI.toast('已用本机版本覆盖云端，云端旧版已存为历史快照');
       } else {
-        await backupRemote(rev || 1, c.local);              /* 本机这份先留档 */
+        /* 冲突之后可能又改过：留档的必须是当前最新内容，不能是冲突那一刻的旧快照 */
+        const latest = Persist.pack();
+        await backupRemote(rev || 1, latest);
         conflict = null;
         applyRemote(c.remote, false);
         syncedGen = dirtyGen;
@@ -1668,7 +1692,7 @@ const Cloud = (() => {
     statusText, signedIn, email, recover,
     showGate, hideGate, get gateOpen(){ return !!state.gate; },
     get status(){ return status; }, get lastSync(){ return lastSync; }, get rev(){ return rev; },
-    pending, resolveConflict, get conflict(){ return conflict; },
+    pending, resolveConflict, recoveryTicket, get conflict(){ return conflict; },
     get gens(){ return { dirty: dirtyGen, synced: syncedGen }; },
     _setGens(d, s){ dirtyGen = d; syncedGen = s; }, CFG };
 })();
@@ -6799,6 +6823,7 @@ window.TF = {
 </script>
 </body>
 </html>
+
 
 
 
