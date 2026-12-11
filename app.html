@@ -676,6 +676,10 @@ input,textarea,select{font-family:inherit;}
 .band-tag{position:absolute;left:0;width:60px;text-align:left;padding-left:7px;font-size:9px;color:#A79F90;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .band-tag em{font-style:normal;font-size:8.5px;}
 .save-badge{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:12px;padding:2px 8px;white-space:nowrap;flex:none;letter-spacing:.04em;background:var(--bg2);}
+/* 视口日期区间：与左侧日期轴同步，滚动时实时更新 */
+.vr-chip{font-size:10px;color:#8C867B;border:1px solid var(--line);border-radius:12px;padding:2px 8px;white-space:nowrap;flex:none;
+  font-variant-numeric:tabular-nums;background:var(--bg2);letter-spacing:.03em;cursor:default;}
+.vr-chip b{color:#4B473F;font-weight:600;}
 /* 只看关联：顶栏提示条 + 卡片上的 ◎ 按钮 */
 .iso-chip{display:none;align-items:center;gap:7px;flex:none;max-width:250px;border:1px solid #DCD6C8;background:#fff;
   border-radius:14px;padding:4px 10px;font-size:10.5px;color:var(--ink2);cursor:pointer;box-shadow:0 1px 3px -1px rgba(30,28,25,.14);}
@@ -779,6 +783,7 @@ input,textarea,select{font-family:inherit;}
   <button class="iso-chip" id="isoChip" title="点击恢复显示全部事件"></button>
   <div class="spacer"></div>
   <div class="today-txt" id="todayTxt"></div>
+  <div class="vr-chip" id="viewRange" title="当前视口覆盖的日期区间，和左侧日期轴始终一致">—</div>
   <div class="save-badge" id="saveBadge">已保存</div>
   <div class="views" id="views"></div>
   <div class="search">
@@ -2886,6 +2891,21 @@ const Render = (() => {
     el.title = y === TODAY.slice(0, 4)
       ? '当前视口为今年（' + y + '），与今天同年'
       : '当前视口位于 ' + y + ' 年（今天在 ' + TODAY.slice(0,4) + ' 年）';
+
+    /* 视口日期区间：让顶部读数和左侧日期轴始终是同一段日期 */
+    const vr = document.getElementById('viewRange');
+    if (vr){
+      const a = topDate || dateAtY(stage.scrollTop);
+      const b = dateAtY(stage.scrollTop + Math.max(0, stage.clientHeight - 6));
+      const md = d => d ? d.slice(5).replace('-', '.') : '';
+      if (a && b){
+        const t = md(a) + ' – ' + md(b);
+        if (vr.textContent !== t){
+          vr.innerHTML = '<b>' + md(a) + '</b> – <b>' + md(b) + '</b>';
+          vr.title = '当前视口日期区间：' + a + ' → ' + b + '（与左侧日期轴一致）';
+        }
+      }
+    }
   }
 
   function stats(){
