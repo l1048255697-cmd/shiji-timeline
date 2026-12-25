@@ -11,7 +11,8 @@
       { p:0.80, c:'#3F72A0', nodes:[0.8,2.8,5.0,7.4], start:0.2, end:7.9,
         cards:[{row:5.25, t:'11.19 全书完 · 输出长文', m:'第 14 天', align:'left'}] },
     ];
-    const yOf = r => TOP + r * ROW;
+    const svgY = r => TOP + r * ROW;
+    const laneY = r => r * ROW;
     const svg = document.getElementById('rels');
 
     function build(){
@@ -21,10 +22,10 @@
 
       if (svg){
         svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-        const p1 = { x:xs[0], y:yOf(3.4) }, p2 = { x:xs[2], y:yOf(2.8) };
+        const p1 = { x:xs[0] + 1, y:svgY(3.4) }, p2 = { x:xs[2] + 1, y:svgY(2.8) };
         const midY = (p1.y + p2.y) / 2 - 30;
         svg.innerHTML = `<path d="M${p1.x},${p1.y} Q${(p1.x+p2.x)/2},${midY} ${p2.x},${p2.y}"
-          fill="none" stroke="#8C867B" stroke-width="1" stroke-dasharray="5 5" opacity=".7"/>`;
+          fill="none" stroke="#6E685E" stroke-width="1.2" stroke-dasharray="5 5" opacity=".78"/>`;
       }
 
       const showCards = W >= 400;
@@ -36,28 +37,28 @@
         el.innerHTML = `<div class="rail" style="background:${l.c}"></div>`;
 
         el.insertAdjacentHTML('beforeend', `
-          <div class="mk" style="top:${yOf(l.start)}px;left:1px;background:#139A62">
+          <div class="mk" style="top:${laneY(l.start)}px;left:1px;background:#2F7D6D">
             <svg viewBox="0 0 10 10"><path d="M0,0 L8,5 L0,10 z" fill="#fff"/></svg></div>`);
 
         if (l.end !== null && l.end !== undefined){
           el.insertAdjacentHTML('beforeend', `
-            <div class="mk" style="top:${yOf(l.end)}px;left:1px;background:#D93F3A">
+            <div class="mk" style="top:${laneY(l.end)}px;left:1px;background:#D95F43">
               <svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" rx="1.6" fill="#fff"/></svg></div>`);
         } else {
           el.insertAdjacentHTML('beforeend', `
-            <div class="mk live" style="top:${yOf(8.6)}px;left:1px;background:#2F72E4">
+            <div class="mk live" style="top:${laneY(8.6)}px;left:1px;background:#3F72A0">
               <svg viewBox="0 0 10 10"><path d="M5,0 L5,9 M1,5 L5,9 L9,5" stroke="#fff" stroke-width="1.6" fill="none"/></svg></div>`);
         }
 
         l.nodes.forEach(r => {
           el.insertAdjacentHTML('beforeend',
-            `<div class="node" style="top:${yOf(r)}px;border-color:${l.c}"></div>`);
+            `<div class="node" style="top:${laneY(r)}px;border-color:${l.c}"></div>`);
         });
 
         if (showCards) l.cards.forEach(cd => {
           const tx = cd.align === 'left' ? 'translate(calc(-100% - 10px),-108%)' : 'translate(10px,-108%)';
           el.insertAdjacentHTML('beforeend', `
-            <div class="card" style="top:${yOf(cd.row)}px;left:1px;transform:${tx}">
+            <div class="card" style="top:${laneY(cd.row)}px;left:1px;transform:${tx}">
               ${cd.t}<em>${cd.m}</em></div>`);
         });
 
@@ -104,15 +105,9 @@
     document.getElementById('evClose').onclick = () => v.classList.remove('on');
   }
 
-  async function enter(){
-    if (isFile){ location.href = APP; return; }
+  function enter(){
     veil();
-    try{
-      const r = await fetch(APP, { cache:'no-store' });
-      if (!r.ok) throw new Error('not found');
-      const txt = await r.text();
-      document.open(); document.write(txt); document.close();
-    }catch(err){ fail(); }
+    location.href = APP;
   }
 
   document.addEventListener('click', e => {
