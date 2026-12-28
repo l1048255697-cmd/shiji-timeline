@@ -1642,7 +1642,7 @@ const Persist = (() => {
   function save(){
     if (!active()) return true;        /* 未登录：不产生任何本机数据 */
     try{
-      localStorage.setItem(key, JSON.stringify(pack()));
+      localStorage.setItem(key, JSON.stringify(Cloud.wrap(pack(),true)));
       state.save = 'ok'; state.lastError = null;
       return true;
     }catch(err){
@@ -1693,12 +1693,17 @@ const Cloud = (() => {
   async function api(path, opt = {}, needAuth = true){
     const headers = { apikey: CFG.key, 'Content-Type': 'application/json' };
     if (needAuth && sess) headers.Authorization = 'Bearer ' + sess.access_token;
+    const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),30000);
+    const account=sess;
+    try{
     const res = await fetch(CFG.url + path, {
+      signal:controller.signal,
       method: opt.method || 'GET',
       headers: Object.assign(headers, opt.headers || {}),
       body: opt.body === undefined ? undefined : JSON.stringify(opt.body),
     });
     const text = await res.text();
+    if(needAuth && sess?.user.id!==account?.user.id)throw new Error('登录状态已改变');
     if (!res.ok){
       let msg = text;
       try{ const j = JSON.parse(text); msg = j.msg || j.message || j.error_description || j.error || text; }catch(e){}
@@ -1707,6 +1712,7 @@ const Cloud = (() => {
       throw err;
     }
     return text ? JSON.parse(text) : null;
+    }finally{clearTimeout(timeout)}
   }
 
   function adopt(s){
@@ -1722,20 +1728,90 @@ const Cloud = (() => {
     status = 'idle';
   }
 
-  async function ensureToken(){
-    if (!sess) throw new Error('尚未登录');
-    if (sess.expires_at - 90 > Date.now() / 1000) return true;
-    const r = await api('/auth/v1/token?grant_type=refresh_token', { method:'POST', body:{ refresh_token: sess.refresh_token } }, false);
-    adopt(r);
-    return true;
+  let dirtyGen=0,syncedGen=0,retryTimer=null,retryAt=0,conflict=null,failures=0,blocked=false,restoring=false,renew=null,base=null,initial=true;
+  const pending=()=>sess?Math.max(0,dirtyGen-syncedGen):0;
+  const records=[];
+  function record(msg){records.unshift(timeStr(Date.now())+' · '+msg);records.length=Math.min(records.length,6)}
+  function clearRetry(){clearTimeout(retryTimer);retryTimer=null;retryAt=0}
+  function resetSync(){
+    disconnect();clearTimeout(timer);clearRetry();blocked=warnOnce=busy=false;conflict=base=null;
+    dirtyGen=syncedGen=failures=lastSync=0;initial=true;cleanCache=false;lastWrite='';lastGen=-1;records.length=0;state.cloudError='';
+  }
+  async function ensureToken(force=false){
+    if(!sess)throw Error('尚未登录');
+    if(!force&&sess.expires_at>Date.now()/1000+90)return;
+    if(renew)return renew;
+    const old=sess;
+    const refresh=async()=>{
+      const saved=readSession();
+      if(saved?.user.id===old.user.id&&saved.access_token!==old.access_token&&saved.expires_at>Date.now()/1000+90){sess=saved;return}
+      let r;
+      try{r=await api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:old.refresh_token}},false)}
+      catch(e){if([400,401,403].includes(e.status))e.auth=true;throw e}
+      if(sess!==old||r.user.id!==old.user.id)throw Error('登录状态变化');
+      sess={...old,access_token:r.access_token,refresh_token:r.refresh_token,expires_at:r.expires_at||Date.now()/1000+(r.expires_in||3600)};
+      writeSession(sess);
+    };
+    renew=(navigator.locks?navigator.locks.request('tf.refresh.'+old.user.id,refresh):refresh()).finally(()=>renew=null);
+    return renew;
+  }
+  function fail(err,retry=false){
+    if(!sess)return;
+    const code=err.status, offline=navigator.onLine===false;
+    blocked=blocked||!!err.auth||code===401;
+    status=conflict?'conflict':blocked?'auth':offline?'offline':'fail';
+    const message=blocked?'登录已失效，请用原账号重新登录':offline?'网络已断开，联网后自动同步':err.name==='AbortError'?'请求超时':code?'云端返回 HTTP '+code:err.name==='TypeError'?'无法连接云端':String(err.message||'同步失败').slice(0,90);
+    state.cloudError=message;record(message);
+    if(retry&&!blocked&&!offline&&!conflict&&(!code||code>=500||[408,409,429].includes(code))){
+      clearRetry();
+      const delay=[5,15,30,60,120,300][Math.min(failures++,5)]*1000;
+      retryAt=Date.now()+delay;
+      retryTimer=setTimeout(()=>{clearRetry();run()},delay);
+    }
+    Render.saveBadge();
+    if(!warnOnce||blocked){warnOnce=true;UI.toast(message+(retryAt?'，将自动重试':''))}
   }
 
-  function fail(err){
-    status = 'fail';
-    state.cloudError = err && err.message;
-    try{ console.warn('[Cloud]', err); }catch(e){}
-    Render.saveBadge();
-    if (!warnOnce){ warnOnce = true; UI.toast('云端同步暂时失败，稍后自动重试：' + (err && err.message ? err.message : '')); setTimeout(() => { warnOnce = false; }, 5000); }
+  // 同步状态和正文原子写入同一缓存。IndexedDB 为容量较大的记录提供第二条保存路径。
+  const wrap=(data,dirty)=>({...data,_sync:{dirty,rev,at:Date.now(),initial}});
+  let dbPromise;
+  function disk(key,value){
+    if(!dbPromise)dbPromise=new Promise((ok,no)=>{
+      const req=indexedDB.open('shiji.sync.v1',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('pending');
+      req.onsuccess=()=>ok(req.result);req.onerror=req.onblocked=()=>no(Error('存储不可用'));
+    });
+    return dbPromise.then(db=>new Promise((ok,no)=>{
+      const tx=db.transaction('pending',value===undefined?'readonly':'readwrite'), store=tx.objectStore('pending');
+      const req=value===undefined?store.get(key):value===null?store.delete(key):store.put(value,key);
+      tx.oncomplete=()=>ok(req.result);tx.onabort=tx.onerror=()=>no(Error('存储失败'));
+    }));
+  }
+  function cache(dirty){
+    const key=Persist.getKey(),doc=wrap(Persist.pack(),dirty);
+    let local=false;
+    try{localStorage.setItem(key,JSON.stringify(doc));local=true;state.save='ok'}catch{}
+    disk(key,doc).then(()=>{if(!local&&key===Persist.getKey()){state.save='ok';Render.saveBadge()}}).catch(()=>{
+      if(!local&&key===Persist.getKey()){state.save='fail';UI.toast('本地保存失败，请立即导出 JSON 备份');Render.saveBadge()}
+    });
+  }
+  async function restore(){
+    restoring=true;
+    const key=Persist.getKey(),gen=dirtyGen;
+    let doc;
+    try{doc=JSON.parse(localStorage.getItem(key))}catch{}
+    try{
+      const copy=await disk(key);
+      if(copy?._sync?.at>(doc?._sync?.at||0))doc=copy;
+    }catch{}
+    if(gen===dirtyGen&&doc?._sync){
+      rev=Number(doc._sync.rev)||0;
+      if(!Import.apply(doc,true)){restoring=false;fail(Error('缓存异常，请导出备份'));return}
+      if(doc._sync.dirty){dirtyGen++;initial=true}
+      else {base=null;initial=true;cleanCache=true}
+      Render.all();
+    }
+    restoring=false;return run();
   }
 
   /* ---- 登录 / 注册 ---- */
@@ -1745,6 +1821,7 @@ const Cloud = (() => {
     return true;
   }
   async function signup(email, pwd){
+    if(blocked)throw Error('请使用原账号登录');
     const r = await api('/auth/v1/signup', { method:'POST', body:{ email, password: pwd } }, false);
     if (!r || !r.access_token){ UI.toast('注册成功，请先去邮箱点确认链接，再回来登录'); return true; }
     await enterAccount(r);
@@ -1841,24 +1918,16 @@ const Cloud = (() => {
   }
 
   async function enterAccount(r){
+    if(sess && (blocked||pending()&&readSession()) && r.user.id!==sess.user.id) throw Error('请使用原账号登录，先同步待传内容');
+    const same=sess?.user.id===r.user.id;
+    if(!same) resetSync();
     adopt(r);
-    hideGate();
-    Render.all();
-    await syncAfterLogin();
-  }
-
-  /* ---- 同步：云端为准；本机不同的旧数据存成云端快照，复用「云端历史版本」找回 ---- */
-  async function syncAfterLogin(){
-    status = 'sync'; Render.saveBadge();
-    try{
-      await ensureToken();
-      const rows = await api('/rest/v1/docs?select=rev,updated_at,data&user_id=eq.' + sess.user.id);
-      const row = rows && rows[0];
-      if (!row){ await push(true); UI.toast('账号还没有云端记录，已新建一份'); return; }
-      const localRev = readRev();
-      if (row.rev >= localRev){ await adoptCloud(row, localRev); return; }
-      await push();
-    }catch(err){ fail(err); }
+    if(!same){
+      const loaded=Persist.load();
+      if(!loaded.ok && state.gate)Import.apply({schema:'timeflow',version:3,events:[],links:[]},true);
+    }
+    hideGate();Render.all();blocked=false;
+    if(same){clearRetry();await syncNow()}else await restore();
   }
 
 /* 完整内容比较：进展、备注、关系、导图任一处不同，都算「本机有不同内容」 */
@@ -1884,7 +1953,7 @@ const Cloud = (() => {
      返回空数组 = 版本已被别的设备推进，不能覆盖。 */
   async function writeConditional(data, baseRev){
     const nextRev = Number(baseRev) + 1;
-    const rows = await api('/rest/v1/docs?user_id=eq.' + sess.user.id + '&rev=eq.' + Number(baseRev), {
+    const rows = await api('/rest/v1/docs?select=rev&user_id=eq.' + sess.user.id + '&rev=eq.' + Number(baseRev), {
       method:'PATCH',
       headers:{ Prefer:'return=representation' },
       body:{ data, rev: nextRev, updated_at: new Date().toISOString() }
@@ -1892,101 +1961,149 @@ const Cloud = (() => {
     return (Array.isArray(rows) && rows.length) ? nextRev : 0;
   }
 
-  /* 云端为准：采纳云端；本机若有不同内容，先备份成云端快照。
-     备份失败就停止替换并提示，绝不吞错后继续覆盖。 */
-  async function adoptCloud(row, localRev, silent){
-    const local = Persist.pack();
-    if ((local.events || []).length && !sameData(local, row.data)){
-      try{ await backupRemote(localRev || rev || 1, local); }
-      catch(e){
-        fail(e);
-        UI.toast('本机内容备份失败，已停止用云端覆盖本机；请检查网络后点「立即同步」重试');
-        return false;
+  // 仅自动合并不同事件的修改。存在删除、关系变更或同一事件被两端改动时保留人工确认。
+  function mergeSeparate(local,remote){
+    if(!base||!remote?.events||!remote.links)return null;
+    const equal=(a,b)=>canonical(a)===canonical(b);
+    for(const k of ['links','trash'])if(!equal(base[k],local[k])||!equal(base[k],remote[k]||[]))return null;
+    const index=d=>new Map(d.events.map(e=>[e.id,e]));
+    const a=index(base),b=index(local),c=index(remote);
+    for(const id of a.keys())if(!b.has(id)||!c.has(id))return null;
+    for(const [id,event] of b){
+      if(equal(event,a.get(id)))continue;
+      if(!equal(c.get(id),a.get(id))&&!equal(c.get(id),event))return null;
+      c.set(id,event);
+    }
+    const journal=[...(local.journal||[])];
+    for(const [id,event] of c)if(!equal(event,b.get(id)))journal.push({kind:'ev',id,before:b.get(id)||null,after:event,at:Date.now()});
+    return {...local,events:[...c.values()],journal:journal.slice(-150)};
+  }
+  function applyRow(data){
+    if(!Import.apply(data,true))throw Object.assign(Error('云端数据校验失败'),{status:422});
+    Render.all();
+  }
+  function clash(row){
+    conflict={remote:row,local:clone(Persist.pack())};
+    status='conflict';record('版本冲突，等待选择');
+    if(!UI.isOpen)offerConflict(row,conflict.local);
+  }
+  function accept(n,data){
+    rev=Number(n);writeRev(rev);initial=false;
+    base=clone(data);lastSync=Date.now();cache(!!pending());
+  }
+  async function reconcile(row){
+    const gen=dirtyGen,local=clone(Persist.pack());
+    if(pending()){
+      if(initial&&Number(row.rev)===rev&&rev>0){initial=false;base=row.data;return}
+      if(row.data?.syncWriteId&&row.data.syncWriteId===lastWrite){
+        if(dirtyGen===lastGen)syncedGen=dirtyGen;
+        accept(row.rev,row.data);return;
+      }
+      const merged=mergeSeparate(local,row.data);
+      if(!merged||UI.isOpen||state.replay)return clash(row);
+      await backupRemote(row.rev,row.data);
+      await backupRemote(rev,local);
+      if(gen!==dirtyGen||UI.isOpen)return clash(row);
+      applyRow(merged);base=clone(row.data);rev=Number(row.rev);initial=false;cache(true);
+      record('已合并不同事件，原版本已留档');return;
+    }
+    if(UI.isOpen||state.replay)return false;
+    if(initial&&!cleanCache&&local.events.length&&canonical([local.events,local.links])!==canonical([row.data.events,row.data.links])){
+      await backupRemote(rev,local);
+      if(gen!==dirtyGen)return clash(row);
+      if(UI.isOpen||state.replay)return false;
+    }
+    applyRow(row.data);accept(row.rev,row.data);
+  }
+  let cleanCache=false;
+  let lastWrite='',lastGen=-1;
+  function canonical(v){
+    return JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(key=>[key,x[key]])):x);
+  }
+  function delta(data){
+    const fields={},arrays={};
+    for(const [key,value] of Object.entries(data)){
+      const prev=base?.[key];
+      if(['events','journal','links','trash'].includes(key)&&Array.isArray(prev)){
+        const stringify=key==='journal'?JSON.stringify:canonical;
+        const index=new Map(prev.map((v,i)=>[stringify(v),i]));
+        arrays[key]=value.map(v=>index.get(stringify(v))??v);
+      }else if(key==='base' && base && canonical(prev)===canonical(value))continue;
+      else fields[key]=value;
+    }
+    return {fields,arrays};
+  }
+  async function exchange(){
+    if(initial||!pending()){
+      const rows=initial?[await fetchRow()]:await api('/rest/v1/docs?select=rev&user_id=eq.'+sess.user.id);
+      const row=rows?.[0];
+      if(!row){
+        if(rev>0)throw Object.assign(Error('云端记录不存在'),{status:404});
+        initial=false;
+        if(!pending())dirtyGen++;
+        cache(true);
+      }else if(initial||Number(row.rev)!==rev){
+        const full=row.data?row:await fetchRow();
+        if(!full)throw Error('版本读取失败');
+        if(await reconcile(full)===false)return false;
       }
     }
-    applyRemote(row, silent);
-    return true;
+    for(let i=0;pending()&&!conflict&&i<4;i++){
+      const gen=dirtyGen,data=clone(Persist.pack());
+      const id=uid('sync');
+      const payload={...data,syncWriteId:id};
+      let n=0,rpc=false;
+      try{
+      if(!rev){
+        const ins=await api('/rest/v1/docs?on_conflict=user_id&select=rev',{method:'POST',
+          headers:{Prefer:'resolution=ignore-duplicates,return=representation'},
+          body:[{user_id:sess.user.id,data:payload,rev:1,updated_at:new Date().toISOString()}]});
+        if(ins?.length)n=1;
+      }else if(base){
+        const reply=await api('/rest/v1/rpc/shiji_sync_v1',{method:'POST',body:{expected:rev,patch:delta(payload)}});
+        if(!Number.isSafeInteger(reply)||(reply!==0&&reply!==rev+1))throw Error('服务器未确认版本');
+        n=reply;rpc=true;
+      }else n=await writeConditional(payload,rev);
+      }catch(e){if(!e.status){lastWrite=id;lastGen=gen}throw e}
+      if(!n){
+        const row=await fetchRow();
+        if(!row)throw Error('未能确认版本');
+        if(!rev&&row.data?.syncWriteId!==lastWrite)return clash(row);
+        await reconcile(row);continue;
+      }
+      syncedGen=gen;accept(n,data);
+      if(n%5===1){
+        if(rpc)pruneRevisions();else backupRemote(n,data).catch(()=>record('历史快照未写入'));
+      }
+      break;
+    }
+    if(!conflict&&pending()&&!rev)throw Error('未确认上传');
   }
-
-  function applyRemote(row, silent){
-    try{ Import.apply(row.data, true); }catch(err){ fail(err); return; }
-    rev = Number(row.rev) || 0;
-    writeRev(rev);
-    status = 'ok'; lastSync = Date.now();
-    if (EVENTS.length){ try{ localStorage.setItem('tf.onboard', '1'); }catch(e){} dismissOnboard(); }
-    Render.all(); scrollToDate(TODAY, false);
-    if (!silent) UI.toast('已同步云端数据 · ' + EVENTS.length + ' 个事件');
-  }
-
-  /* ---- 上传：按「代数」判断是否真的同步完，上传途中的编辑会排队补传 ---- */
-  let dirtyGen = 0, syncedGen = 0, pushQueued = false, retryTimer = null, conflict = null;
-  const pending = () => (sess ? Math.max(0, dirtyGen - syncedGen) : 0);
-
-  function scheduleRetry(){
-    clearTimeout(retryTimer);
-    retryTimer = setTimeout(() => { if (sess && status === 'fail') push(true); }, 8000);
-  }
-
-  async function push(force){
-    if (!sess) return;
-    if (conflict){ Render.saveBadge(); return; }        /* 有冲突未处理：不再写云端 */
-    if (busy){ pushQueued = true; return; }             /* 正在上传：记一笔，本轮结束后补传，绝不丢弃 */
-    busy = true;
+  async function run(manual=false){
+    if(!sess||busy||restoring||blocked||conflict)return;
+    clearRetry();clearTimeout(timer);
+    if(navigator.onLine===false){status='offline';Render.saveBadge();return}
+    busy=true;
+    if(manual||pending()||initial){status='sync';Render.saveBadge()}
     try{
       await ensureToken();
-      for (let round = 0; round < 8; round++){
-        pushQueued = false;
-        const gen = dirtyGen;
-        const data = Persist.pack();
-        let okRev = await writeConditional(data, rev);
-        if (!okRev){
-          const row = await fetchRow();
-          if (!row){
-            /* 首次创建：用 ignore-duplicates。两台设备同时首建时，后到的不能盖掉先到的 */
-            rev = Math.max(1, Number(readRev()) + 1);
-            const ins = await api('/rest/v1/docs?on_conflict=user_id', { method:'POST',
-              headers:{ Prefer:'resolution=ignore-duplicates,return=representation' },
-              body:[{ user_id: sess.user.id, data, rev, updated_at: new Date().toISOString() }] });
-            if (!(Array.isArray(ins) && ins.length)){
-              const row2 = await fetchRow();
-              if (row2){
-                conflict = { remote: row2, local: data };
-                rev = Number(row2.rev) || rev;
-                status = 'conflict';
-                Render.saveBadge();
-                offerConflict(row2, data);
-                return;
-              }
-            }
-            okRev = rev;
-          } else if (Number(row.rev) === Number(rev)){
-            rev = Number(row.rev);
-            continue;                                    /* 版本没变却没写进：刷新一轮再试 */
-          } else {
-            conflict = { remote: row, local: data };
-            rev = Number(row.rev) || rev;
-            status = 'conflict';
-            Render.saveBadge();
-            offerConflict(row, data);
-            return;
-          }
-        }
-        rev = okRev;
-        writeRev(rev);
-        syncedGen = gen;
-        lastSync = Date.now();
-        if (rev % 5 === 1){
-          api('/rest/v1/revisions', { method:'POST', headers:{ Prefer:'return=minimal' },
-            body:[{ user_id: sess.user.id, rev, data }] }).then(pruneRevisions).catch(() => {});
-        }
-        if (dirtyGen === gen && !pushQueued) break;
+      let applied;
+      try{applied=await exchange()}catch(e){
+        if(e.status!==401)throw e;
+        await ensureToken(true);applied=await exchange();
       }
-      status = (dirtyGen === syncedGen) ? 'ok' : 'sync';
-    }catch(err){ fail(err); scheduleRetry(); }
+      if(conflict)return;
+      if(applied===false){status='idle';return}
+      status=pending()?'sync':'ok';lastSync=Date.now();state.cloudError='';
+      failures=0;listen();
+      if(!pending()){
+        if(manual||warnOnce)UI.toast(warnOnce?'已恢复同步':'同步完成');
+        warnOnce=false;record('已同步 · 版本 '+rev);
+      }
+    }catch(e){fail(e,true)}
     finally{
-      busy = false;
-      Render.saveBadge();
-      if (pushQueued && !conflict && status !== 'fail') setTimeout(() => push(), 120);
+      busy=false;Render.saveBadge();
+      if(status==='sync'&&pending()){clearTimeout(timer);timer=setTimeout(()=>run(),150)}
     }
   }
 
@@ -2007,35 +2124,35 @@ const Cloud = (() => {
   }
 
   async function resolveConflict(mode){
-    const c = conflict; if (!c) return;
+    if(!conflict||busy)return;
+    const c=conflict,gen=dirtyGen;
+    busy=true;
     try{
       await ensureToken();
-      if (mode === 'local'){
-        await backupRemote(c.remote.rev, c.remote.data);   /* 云端那份先留档 */
-        rev = Number(c.remote.rev) || 0;
-        conflict = null; status = 'sync'; Render.saveBadge();
-        await push(true);
-        UI.toast('已用本机版本覆盖云端，云端旧版已存为历史快照');
-      } else {
-        /* 冲突之后可能又改过：留档的必须是当前最新内容，不能是冲突那一刻的旧快照 */
-        const latest = Persist.pack();
-        await backupRemote(rev || 1, latest);
-        conflict = null;
-        applyRemote(c.remote, false);
-        syncedGen = dirtyGen;
-        UI.toast('已改用云端版本，本机版本已存为历史快照');
+      const row=await fetchRow();
+      if(!row||Number(row.rev)!==Number(c.remote.rev)){
+        if(row)clash(row);else UI.toast('请重新核对云端版本');return;
       }
-    }catch(err){ fail(err); UI.toast('冲突处理失败：' + ((err && err.message) || '请稍后重试')); }
-    Render.saveBadge();
+      if(mode==='local'){
+        await backupRemote(row.rev,row.data);
+        if(gen!==dirtyGen)return;
+        rev=Number(row.rev);initial=false;base=clone(row.data);dirtyGen++;cache(true);
+      }else{
+        await backupRemote(rev,clone(Persist.pack()));
+        if(gen!==dirtyGen){UI.toast('内容有变化，请重新选择');return}
+        applyRow(row.data);syncedGen=dirtyGen;accept(row.rev,row.data);
+      }
+      conflict=null;status=pending()?'sync':'ok';state.cloudError='';
+    }catch(e){fail(e);return}finally{busy=false;Render.saveBadge()}
+    if(pending())await run(true);else UI.toast('已采用云端版本，本机内容已留档');
   }
-
   function onSave(){
-    dirtyGen++;                                            /* 每次写入本地都记一代，云端同步必须追上它 */
-    if (!sess) return;
-    if (conflict){ Render.saveBadge(); return; }
-    status = 'sync'; Render.saveBadge();
+    if(!sess)return;
+    dirtyGen++;cache(true);
+    if(conflict||blocked||retryTimer)return;
+    status=navigator.onLine===false?'offline':'sync';Render.saveBadge();
     clearTimeout(timer);
-    timer = setTimeout(() => push(), 800);
+    if(status==='sync')timer=setTimeout(()=>run(),2000);
   }
 
   /* ---- 历史版本（云端快照） ---- */
@@ -2095,7 +2212,7 @@ const Cloud = (() => {
             await api('/rest/v1/revisions', { method:'POST', headers:{ Prefer:'return=minimal' },
               body:[{ user_id: sess.user.id, rev: readRev() || 1, data: Persist.pack() }] });
             pruneRevisions();
-          }catch(e){}
+          }catch(e){UI.toast('备份失败，已取消恢复');return}
           if (!Import.apply(r.data, true)){ UI.toast('这个快照数据不完整，未恢复'); return; }
           Render.all(); scrollToDate(TODAY, false);
           Persist.save();
@@ -2122,13 +2239,16 @@ const Cloud = (() => {
   function afterLoad(){
     if (bootRecovery()) return;
     if (!sess) return;
-    syncAfterLogin().finally(() => setTimeout(onboardMaybe, 300));
+    restore().finally(() => setTimeout(onboardMaybe, 300));
   }
 
   function signOut(){
     if (!sess) return;
+    if(pending()||busy||conflict||restoring){UI.toast('还有待同步内容，请先同步或导出备份');return}
     UI.confirmBox('退出账号', '退出会清除账号的时间线缓存。导图中的本机附件、版本、个人模板与剪贴板保留在此浏览器。共用设备请先在导图「更多」中清理本机资料。', '退出登录', () => {
-      Persist.save();                       /* 最后一次推送到账号缓存 */
+      if(pending()||busy||conflict||restoring)return;
+      disk(Persist.getKey(),null).catch(()=>{});
+      resetSync();
       const uk = userKey(sess.user.id);
       sess = null; status = 'out'; lastSync = 0;
       writeSession(null);
@@ -2145,9 +2265,12 @@ const Cloud = (() => {
   const email = () => (sess ? sess.user.email : '');
   function statusText(){
     if (!sess) return '未登录';
-    if (status === 'sync') return '同步中…';
+    if(blocked)return '登录已过期 · 请重新登录';
+    if(status==='offline')return '离线 · 等待联网';
+    if(status==='fail')return retryAt?'待重试 · '+timeStr(retryAt):'未同步 · 查看详情';
+    if (status === 'sync') return busy?'正在同步…':pending()?'本机待传 · '+pending():'检查更新中…';
     if (status === 'conflict') return '同步冲突 · 待处理';
-    if (status === 'fail') return '未同步 · 可重试';
+
     if (status === 'ok') return '已同步 · ' + timeStr(lastSync);
     return '已登录 · 待同步';
   }
@@ -2188,9 +2311,9 @@ const Cloud = (() => {
         <div class="drow"><i style="background:#3F72A0"></i><span>同步状态</span><em>${esc(statusText())}</em></div>
         <div class="drow"><i style="background:#BE8A2B"></i><span>当前数据</span><em>${EVENTS.length} 事件 · 云端</em></div>
       </div>
-      <p class="modal-desc">所有改动直接写入你的账号云端；换设备登录、或从别的设备切回这个页面时，会自动取回最新的一份。${status === 'fail' ? '现在同步失败，点下面的按钮重试。' : ''}</p>
+      <p class="modal-desc">待上传 ${pending()} 次修改 · 最近成功 ${timeStr(lastSync)}<br>${esc(state.cloudError||'编辑后自动上传，切回页面时检查更新。')}<br>${records.map(x=>esc(x)).join('<br>')}</p>
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
-        ${status === 'fail' ? '<button class="btn solid" id="accSync">重试同步</button>' : ''}
+        ${'<button class="btn solid" id="accSync">'+(blocked?'重新登录':conflict?'处理冲突':'同步一次')+'</button>'}
         <button class="btn ghost" id="accHistory">历史版本</button>
         <button class="btn ghost" id="accSignout">退出账号</button>
       </div>` });
@@ -2200,38 +2323,64 @@ const Cloud = (() => {
     document.getElementById('accSignout').onclick = () => { UI.close(); signOut(); };
   }
 
-  async function syncNow(){
-    if (!sess) return;
-    if (conflict){ offerConflict(conflict.remote, conflict.local); return; }
-    UI.toast('正在同步…');
+  function syncNow(){
+    if(!sess)return;
+    if(conflict&&!blocked)return offerConflict(conflict.remote,Persist.pack());
+    if(blocked){
+      showGate();
+      const em=document.getElementById('gateEmail');if(em)em.value=sess.user.email;
+      const msg=document.getElementById('gateMsg');if(msg)msg.textContent='登录已过期，请用原账号重新登录。待传内容会保留。';
+      return;
+    }
+    if(busy||restoring)return UI.toast('正在同步，请稍候');
+    failures=0;return run(true);
+  }
+  // 只订阅本账号的版本号。通知只是检查信号，读写一律由带版本校验的同步队列负责。
+  let socket=null,beat=null,noticeToken='',checkTimer=null;
+  function disconnect(){
+    clearInterval(beat);clearTimeout(checkTimer);
+    const s=socket;socket=null;noticeToken='';
+    if(s)try{s.close()}catch{}
+  }
+  function listen(){
+    if(!sess||blocked||!/^https:$/.test(location.protocol)||!window.WebSocket||navigator.onLine===false||document.hidden)return;
+    if(socket&&noticeToken===sess.access_token)return;
+    disconnect();
     try{
-      await ensureToken();
-      const rows = await api('/rest/v1/docs?select=rev,updated_at,data&user_id=eq.' + sess.user.id);
-      const row = rows && rows[0];
-      const localRev = readRev();
-      if (!row){ await push(true); UI.toast('已上传到云端'); return; }
-      if (row.rev > localRev){ await adoptCloud(row, localRev); return; }
-      await push(true);
-      UI.toast('已同步到云端');
-    }catch(err){ fail(err); }
+      const user=sess.user.id, topic='realtime:shiji-'+user;
+      const s=socket=new WebSocket(CFG.url.replace('https:','wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(CFG.key)+'&vsn=1.0.0');
+      let ref=0;
+      noticeToken=sess.access_token;
+      const send=(event,payload,t=topic)=>{
+        if(socket===s&&s.readyState===1)s.send(JSON.stringify({topic:t,event,payload,ref:String(++ref)}));
+      };
+      s.onopen=()=>{
+        if(socket!==s)return;
+        send('phx_join',{access_token:noticeToken,config:{broadcast:{self:false,ack:false},presence:{enabled:false,key:''},postgres_changes:[{event:'*',schema:'public',table:'shiji_versions',filter:'user_id=eq.'+user}]}});
+        beat=setInterval(()=>send('heartbeat',{},'phoenix'),25000);
+      };
+      s.onmessage=e=>{
+        if(socket!==s)return;
+        try{
+          const m=JSON.parse(e.data);
+          if(m.event==='phx_error'||m.event==='phx_close'||m.payload?.status==='error'){disconnect();return}
+          const row=m.payload?.data?.record;
+          if(m.event==='postgres_changes'&&row?.user_id===user&&row.rev>rev){
+            clearTimeout(checkTimer);
+            checkTimer=setTimeout(()=>{if(row.rev>rev){lastPull=0;pullIfNewer()}},600);
+          }
+        }catch{}
+      };
+      s.onclose=()=>{if(socket===s)disconnect()};
+    }catch{disconnect()}
   }
 
-  /* 切回页面或窗口重新聚焦时，静默拉取一次；只有云端更新才替换，避免把本机改动推上去 */
-  let lastPull = 0;
-  async function pullIfNewer(){
-    if (!sess || busy || state.gate) return;
-    if (conflict || pending() > 0) return;      /* 本机有未同步内容：不拿云端覆盖 */
-    const t = Date.now();
-    if (t - lastPull < 15000) return;
-    lastPull = t;
-    try{
-      await ensureToken();
-      const rows = await api('/rest/v1/docs?select=rev,updated_at,data&user_id=eq.' + sess.user.id);
-      const row = rows && rows[0];
-      if (row && row.rev > readRev()) await adoptCloud(row, readRev(), true);
-    }catch(e){}
+  let lastPull=0;
+  function pullIfNewer(){
+    if(!sess||busy||blocked||restoring||state.gate||document.hidden||conflict||pending()||retryTimer||state.replay||UI.isOpen)return;
+    if(Date.now()-lastPull<15000)return;
+    lastPull=Date.now();return run();
   }
-
   /* ---- 登录门禁：未登录不得进入工作台 ---- */
   function gateNode(){
     let g = document.getElementById('authGate');
@@ -2289,15 +2438,20 @@ const Cloud = (() => {
   }
 
   /* 本地保存时自动排队推送（包装 Persist.save，保持原语义） */
-  const rawSave = Persist.save;
-  Persist.save = function(){ const r = rawSave.apply(Persist, arguments); onSave(); return r; };
+  const localSave=Persist.save; Persist.save = function(){if(!sess)return localSave();onSave();return true};
 
   try{
     window.addEventListener('focus', pullIfNewer);
+    window.addEventListener('offline',()=>{if(sess&&!blocked&&!conflict){clearRetry();status='offline';Render.saveBadge()}});
+    window.addEventListener('online',()=>{if(sess&&!blocked&&!conflict){clearRetry();run()}});
+    window.addEventListener('storage',e=>{
+      if(sess&&e.key===REV_PFX+sess.user.id&&Number(e.newValue)>rev)pullIfNewer();
+    });
+    setInterval(pullIfNewer,60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pullIfNewer(); });
   }catch(e){}
 
-  return { boot, afterLoad, login, signup, signOut, syncNow, openAccount, openHistory,
+  return { wrap, boot, afterLoad, login, signup, signOut, syncNow, openAccount, openHistory,
     statusText, signedIn, email, recover, accountId:()=>sess?.user?.id||'',
     showGate, hideGate, get gateOpen(){ return !!state.gate; },
     get status(){ return status; }, get lastSync(){ return lastSync; }, get rev(){ return rev; },
@@ -4057,11 +4211,15 @@ const Render = (() => {
     }
     if (Cloud.signedIn()){
       const cs = Cloud.status;
-      el.onclick = () => { try{ Cloud.syncNow(); }catch(e){} };
+      el.onclick = () => cs==='conflict'&&Cloud.statusText().indexOf('登录')<0?Cloud.syncNow():Cloud.openAccount();
+      if(['fail','offline','auth','sync'].includes(cs)||Cloud.statusText().startsWith('登录已过期')){
+        el.className='save-badge '+(cs==='sync'?'sync':'fail');
+        el.textContent=Cloud.statusText();
+        el.title=(state.cloudError||Cloud.statusText())+' · 点击查看同步记录';
+        return;
+      }
       if (cs === 'conflict'){ el.className = 'save-badge fail'; el.textContent = '同步冲突 · 点此处理'; el.title = '云端也被改过，点一下选择保留哪一份'; return; }
-      if (cs === 'sync'){ el.className = 'save-badge sync'; el.textContent = '同步中…' + (Cloud.pending() ? ' · 待传 ' + Cloud.pending() : ''); el.title = '正在推送到账号云端'; }
-      else if (cs === 'fail'){ el.className = 'save-badge fail'; el.textContent = '未同步 · 待重试'; el.title = (state.cloudError || '云端暂时连不上') + ' · 最后一次成功：' + (Cloud.lastSync ? new Date(Cloud.lastSync).toLocaleString('zh-CN') : '从未') + '，点这里立即重试'; }
-      else if (cs === 'ok'){ el.className = 'save-badge cloud'; el.textContent = '已同步 · 云端'; el.title = '数据已推送到账号，其他设备可拉取；最后成功 ' + (Cloud.lastSync ? new Date(Cloud.lastSync).toLocaleTimeString('zh-CN') : '—'); }
+      if (cs === 'ok'){ el.className = 'save-badge cloud'; el.textContent = '已同步 · 云端'; el.title = '数据已推送到账号，其他设备可拉取；最后成功 ' + (Cloud.lastSync ? new Date(Cloud.lastSync).toLocaleTimeString('zh-CN') : '—'); }
       else { el.className = 'save-badge'; el.textContent = '已登录 · 待同步'; el.title = '等待首次同步完成'; }
       return;
     }
