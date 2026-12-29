@@ -1,0 +1,1 @@
+import{e as r}from"./chunk-FX6SKCAC.js";r();var c=document.createElement("i");function o(t){let n="&"+t+";";c.innerHTML=n;let e=c.textContent;return e.charCodeAt(e.length-1)===59&&t!=="semi"||e===n?!1:e}export{o as a};

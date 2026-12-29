@@ -1356,6 +1356,14 @@ input,textarea,select{font-family:inherit;}
  .pl-period{padding-block:3px}
 }
 
+.mm-workspace-nav{display:flex;align-items:center;flex:none;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);overflow:auto}
+.mm-workspace-nav button,.mm-workspace-nav span{white-space:nowrap;padding:5px 10px;border-radius:7px;font-size:12px}
+.mm-workspace-nav span{background:#e4f1e9;color:#246753;font-weight:600}
+.mm-workspace-nav button{border:1px solid var(--line);background:var(--panel)}
+.mm-workspace-nav button:hover:not(:disabled){background:#e4f1e9;color:#246753}
+.mm-workspace-nav button:last-child{margin-left:auto}
+#eventCanvasFrame{padding:0;border:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#faf9f6}
+#eventCanvasFrame iframe{display:block;width:100%;height:100%;border:0}
 </style>
 </head>
 <body>
@@ -1375,6 +1383,7 @@ input,textarea,select{font-family:inherit;}
   </a>
   <div class="stats" id="stats"></div>
   <button class="quad-chip" id="quadBtn" title="四象限：给所有未完成项目分类（紧急 × 重要）">▦ 四象限</button>
+  <button class="quad-chip" id="canvasBtn" title="查看事件画布和独立草稿">✣ 画布库</button>
   <button class="quad-chip" id="planBtn" title="计划表：把想做的事排到某一天（事件 × 日期）">▤ 计划表</button>
   <button class="iso-chip" id="isoChip" title="点击恢复显示全部事件"></button>
   <button class="iso-chip filter-chip" id="filterChip" title="点击清除当前筛选"></button>
@@ -2239,7 +2248,7 @@ const Cloud = (() => {
   function afterLoad(){
     if (bootRecovery()) return;
     if (!sess) return;
-    restore().finally(() => setTimeout(onboardMaybe, 300));
+    return restore().finally(() => setTimeout(onboardMaybe, 300));
   }
 
   function signOut(){
@@ -3534,6 +3543,7 @@ const EventReader = (() => {
       </div>
       <nav class="rd-nav" aria-label="事件工作区">
         ${pages.map(([k,name,n])=>`<button data-reader-tab="${k}" aria-current="${tab===k?'page':'false'}">${name}${n?`<small>${n}</small>`:''}</button>`).join('')}
+
         <button class="rd-mind" data-mm="${esc(ev.id)}">思维导图${icon('arrow')}</button>
       </nav>
     </div>
@@ -7382,6 +7392,32 @@ const MindMap = (() => {
     return fresh.length;
   }
 
+  function goToCanvas(copy,discardOutline=false){
+    if(isReadOnly()||!S.ev)return;
+    if(!discardOutline&&q('.mmoutline.open')&&q('.mmoutline textarea').value!==S.originalOutline){
+      ask('大纲还未应用','请先应用大纲，或放弃未提交的大纲改动后再切换。','放弃改动并切换',()=>goToCanvas(copy,true));return;
+    }
+    const ev=S.ev, params=new URLSearchParams({event:ev.id});
+    try{
+      const link={id:ev.id,title:ev.title,owner:Cloud.accountId()||'local'};
+      sessionStorage.setItem('shiji.canvas.event',JSON.stringify(link));
+      if(copy){
+        const picked=S.multi.size===1?[...S.multi][0]:S.sel;
+        const node=S.picked&&!S.wire&&S.multi.size<2&&S.rt[picked];
+        if(!node){UI.toast('请先点选一个导图节点');return}
+        let count=0;
+        const pack=(x,depth=0)=>{
+          if(++count>1800||depth>48)throw Error('分支过大，请选择较小的分支');
+          const value=label(x,ev);
+          return {title:String(value?.t||x.t||'未命名节点').slice(0,150),children:(x.ch||[]).map(child=>pack(child,depth+1))};
+        };
+        const stamp=crypto.randomUUID();
+        sessionStorage.setItem('shiji.canvas.branch',JSON.stringify({...link,stamp,at:Date.now(),branch:pack(node.src)}));
+        params.set('branch',stamp);
+      }
+    }catch(e){UI.toast(e.message||'暂时无法在浏览器中准备画布');return}
+    UI.close();location.href='./canvas/?'+params;
+  }
   function open(evId){
     const ev = isReadOnly()?findEv(evId):findLive(evId); if (!ev) return;
     S.ev = ev; S.view = { k: 1, tx: 0, ty: 0 }; S.sel = 'root'; S.multi = new Set();
@@ -7411,13 +7447,33 @@ const MindMap = (() => {
     bind();
     if(restore){S.view={...last.view};apply()}else fit();
     const host=card();
+    const nav=document.createElement('nav');
+    nav.className='mm-workspace-nav';
+    nav.setAttribute('aria-label','事件工作区');
+    nav.innerHTML='<span aria-current="page">思维导图</span><button type="button">智能画布</button><button type="button" title="复制选中节点及其后代，原图不变">复制分支到画布</button>';
+    const [switchButton,copyButton]=nav.querySelectorAll('button');
+    switchButton.onclick=()=>goToCanvas(false);
+    copyButton.onclick=()=>goToCanvas(true);
+    switchButton.disabled=copyButton.disabled=isReadOnly();
+    host.querySelector('.mmwrap').prepend(nav);
     host.querySelector('.modal-head [data-close]').setAttribute('aria-label','关闭思维导图');
     S.ro?.disconnect();S.ro=new ResizeObserver(()=>{if(host===card())updateMini()});S.ro.observe(stage());
     host.addEventListener('click',e=>{if(e.detail && e.target.closest('button') && !e.target.closest('dialog'))e.target.blur()});
 
   }
 
-  return { open, gen, srcKey, requestClose,planSource,locate, leave(){document.removeEventListener('paste',S.paste);remember();if(!isReadOnly())recordVersion('退出前');S.watcher?.disconnect();S.ro?.disconnect()},
+  function canvasSnapshot(ev){
+    const raw=ev.mm?.root ? cloneMM(ev.mm) : blank(ev);
+    const count={n:0};
+    const visit=n=>{
+      if(++count.n>6000)throw Error('旧导图超过单次迁移上限，请先导出备份。');
+      const live=label(n,ev);
+      return {id:n.id,title:live?.t||n.t||'未命名节点',note:n.note||'',context:live?.note||'',ref:n.ref,kind:n.kind,
+        planId:n.planId,collapsed:n.collapsed,color:n.color,children:(n.ch||[]).map(visit)};
+    };
+    return {root:visit(raw.root),relations:raw.rels||[],layout:raw.layout,plans:clone(ev.plans||[])};
+  }
+  return { open, gen, srcKey, requestClose,planSource,locate,canvasSnapshot, leave(){document.removeEventListener('paste',S.paste);remember();if(!isReadOnly())recordVersion('退出前');S.watcher?.disconnect();S.ro?.disconnect()},
     _t: { adopt, editNode, addChild, delNode, outlineParse, applyOutline, outlineText,
           applyImported, numbering, pasteNode, copyNode, outline, exportSVG, undo, redo,
           get mm(){ return S.mm; }, get st(){ return S; }, save } };
@@ -8783,7 +8839,7 @@ function formPlan(origin=null){
     if(d.pevent){UI.close();selectEvent(d.pevent);return}
     if(d.originPlan){
       const ev=findEv(d.origin), id=MindMap.planSource(ev,d.originPlan);
-      if(id){UI.close();MindMap.open(ev.id);MindMap.locate(id)}
+      if(id){UI.close();EventCanvas.open(ev.id,id)}
       return;
     }
     if(ro)return;
@@ -8976,7 +9032,7 @@ function showErrors(){
     }
 
     const mmBtn = e.target.closest('[data-mm]');
-    if (mmBtn){ MindMap.open(mmBtn.dataset.mm); return; }
+    if (mmBtn){ EventCanvas.open(mmBtn.dataset.mm); return; }
     const isoBtn = e.target.closest('[data-iso]');
     if (isoBtn){
       const id = isoBtn.dataset.iso;
@@ -9229,6 +9285,7 @@ function showErrors(){
   /* --- 搜索（实时下拉候选 + 键盘上下键 + 仅看命中轨道） --- */
   const quadBtn = document.getElementById('quadBtn');
   if (quadBtn) quadBtn.onclick = () => formQuad();
+  document.getElementById('canvasBtn').onclick=()=>{location.href='./canvas/?library=1'};
   const planBtn = document.getElementById('planBtn');
   if (planBtn) planBtn.onclick = () => { state.planScope = 'day'; state.planDate = cutDate(); formPlan(); };
   const searchInput = document.getElementById('searchInput');
@@ -9540,6 +9597,73 @@ fileInput.addEventListener('change', e => {
   reader.readAsText(f);
 });
 
+// Embedded workspace uses the existing in-memory timeline and sync queue.
+const EventCanvas=(()=>{
+  let shell,frame,eventId,originNode;
+  function close(){
+    if(shell?.open)shell.close();
+    shell?.remove();shell=null;frame=null;
+  }
+  function open(id,node=''){
+    if(isReadOnly())return MindMap.open(id);
+    const ev=findLive(id);if(!ev)return UI.toast('找不到这个事件');
+    close();eventId=id;originNode=node;
+    shell=document.createElement('dialog');shell.id='eventCanvasFrame';
+    shell.setAttribute('aria-label','事件智能画布');
+    frame=document.createElement('iframe');frame.title='事件智能画布';
+    frame.src='./canvas/?'+new URLSearchParams({event:id,embedded:'1'});
+    shell.append(frame);document.body.append(shell);
+    // Leave via the canvas controls so its browser cache can finish saving.
+    shell.addEventListener('cancel',e=>e.preventDefault());
+    shell.showModal();
+  }
+  const send=(kind,data={})=>frame?.contentWindow?.postMessage({from:'shiji-event',kind,eventId,...data},location.origin);
+  function answer(){
+    const ev=findLive(eventId);
+    if(!ev)return send('unavailable');
+    try{send('document',{snapshot:MindMap.canvasSnapshot(ev),title:ev.title,today:cutDate(),focus:originNode})}
+    catch(e){send('unavailable',{reason:e.message})}
+    originNode='';
+  }
+  window.addEventListener('message',e=>{
+    if(!frame||e.origin!==location.origin||e.source!==frame.contentWindow)return;
+    const m=e.data;
+    if(!m||m.from!=='shiji-canvas'||m.eventId!==eventId)return;
+    if(m.owner!==(Cloud.accountId()||'local'))return send('notice',{text:'账号已切换，请返回工作台重新打开。'});
+    const ev=findLive(eventId);
+    if(m.kind==='ready')return answer();
+    if(m.kind==='close')return close();
+    if(!ev||isReadOnly())return send('notice',{text:'事件不可编辑。'});
+    if(m.kind==='backup'){
+      const payload={app:'timeflow-mindmap',v:2,ev:ev.title,at:new Date().toISOString(),mm:clone(ev.mm)};
+      if(!payload.mm)return send('notice',{text:'该事件没有独立的旧导图备份。'});
+      const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+      const a=document.createElement('a');a.href=url;a.download='旧导图备份.json';a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);return;
+    }
+    const plan=(ev.plans||[]).find(p=>p.id===m.plan);
+    if(m.kind==='source'){
+      const node=(ev.nodes||[]).find(n=>n.id===m.ref);
+      if(node){close();selectEvent(ev.id);state.focusNode=node.id;Render.all()}
+      return;
+    }
+    if(!plan)return send('notice',{text:'原计划已删除或移动，请到计划表查看。'});
+    if(m.kind==='plan'){
+      close();state.planScope=plan.scope;state.planDate=plan.date||cutDate();
+      formPlan({id:plan.id,event:ev.id,filter:plan.date?'all':'none'});return;
+    }
+    if(m.kind==='toggle'){
+      const date=plan.to?cutDate():(plan.date||cutDate()), source=planNodes(ev).find(n=>n.planId===plan.id);
+      if(source&&plan.date&&!planDoneOn(plan,date)&&pendingDependencies(ev,source).length&&!m.force){
+        return send('dependency',{plan:plan.id});
+      }
+      if(!Actions.cyclePlan(ev.id,plan.id,date))return send('notice',{text:'当前日期不在打卡范围内，请打开计划表选择日期。'});
+      send('notice',{text:'已更新计划，正在同步。'});answer();
+    }
+  });
+  return {open,close};
+})();
+
 /* ===================== 16. 启动 ===================== */
 (function init(){
   Cloud.boot();
@@ -9552,7 +9676,15 @@ fileInput.addEventListener('change', e => {
   Render.all();
   requestAnimationFrame(() => {
     scrollInitial();
-    Cloud.afterLoad();
+    const backEvent=new URLSearchParams(location.search).get('event');
+    const mapView=new URLSearchParams(location.search).get('view')==='map';
+    const showEvent=()=>{
+      if(!backEvent||!findEv(backEvent)||state.gate)return;
+      selectEvent(backEvent);
+      if((mapView||new URLSearchParams(location.search).get("view")==="canvas")&&!UI.isOpen)EventCanvas.open(backEvent);
+    };
+    if(!mapView&&new URLSearchParams(location.search).get("view")!=="canvas")showEvent();
+    Promise.resolve(Cloud.afterLoad()).finally(showEvent);
     if (loaded.errors && loaded.errors.length) setTimeout(() => UI.toast('载入账号缓存时有 ' + loaded.errors.length + ' 条校验告警'), 700);
   });
 })();
