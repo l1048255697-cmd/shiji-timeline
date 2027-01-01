@@ -49,7 +49,17 @@ input,textarea,select{font-family:inherit;}
 .quad-chip{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--ink2);padding:4px 9px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);white-space:nowrap;flex:none;transition:.15s;}
 .quad-chip:hover{border-color:#C9C2B3;background:#fff;color:var(--ink);}
 .quad-chip b{font-weight:600;font-variant-numeric:tabular-nums;}
+.project-tools{display:flex;align-items:center;gap:inherit;flex:none;}
 
+.category-filter{display:flex;align-items:center;gap:5px;flex:none;padding:0 7px 0 9px;
+  min-height:29px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);
+  color:var(--ink2);font-size:11.5px;white-space:nowrap;}
+.category-filter:hover,.category-filter:focus-within{border-color:#A79EA2;}
+.category-filter.on{border-color:#C9BEE0;background:#F6F3FC;color:#4E437A;}
+.category-filter select{width:clamp(64px,6vw,104px);height:27px;min-width:0;padding:0 3px;
+  border:0;border-radius:9px;background:transparent;color:inherit;font-size:inherit;font-weight:500;cursor:pointer;}
+.category-filter select:focus-visible{outline:2px solid #6F62A8;outline-offset:0;}
+.category-filter option{background:#fff;color:var(--ink);}
 .spacer{flex:1;min-width:2px;}
 .today-txt{font-size:11.5px;color:var(--muted);letter-spacing:.03em;white-space:nowrap;flex:none;cursor:pointer;display:flex;align-items:center;}
 .back-today{border:1px solid var(--line);border-radius:11px;padding:1px 8px;margin-left:6px;color:var(--ink2);font-size:10.5px;background:var(--bg2);white-space:nowrap;}
@@ -595,11 +605,13 @@ input,textarea,select{font-family:inherit;}
 .qcard{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 9px;cursor:pointer;transition:.14s;position:relative;}
 .qcard:hover{border-color:#C9C2B3;box-shadow:0 6px 16px -12px rgba(30,28,25,.5);}
 .qcard .qt{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
-.qcard .qt b{font-size:11.5px;font-weight:600;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.qcard .qt [data-qopen]{min-width:0;text-align:left;font-size:11.5px;font-weight:600;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .qcard .qd{font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none;}
 .qcard .qm{font-size:9.5px;color:var(--muted);margin-top:2px;}
 .qcard .qg{font-size:10px;color:#8C6A3F;margin-top:3px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-.qcard .qb{display:flex;gap:3px;margin-top:6px;}
+.qcard .qb{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.qcard .qb button.q-text{width:auto;padding:0 7px;height:24px;min-height:24px;}
+@media(pointer:coarse){.qcard .qb button{min-width:32px;min-height:32px;}}
 .qcard .qb button{width:18px;height:17px;border-radius:5px;border:1px solid var(--line);font-size:9.5px;color:var(--muted);background:var(--bg);font-variant-numeric:tabular-nums;}
 .qcard .qb button:hover{background:#fff;color:var(--ink);border-color:#C9C2B3;}
 .qcard .qb button.on{background:var(--ink);color:#F8F6F0;border-color:var(--ink);}
@@ -619,7 +631,7 @@ input,textarea,select{font-family:inherit;}
   font-variant-numeric:tabular-nums;background:var(--bg2);letter-spacing:.03em;cursor:default;}
 .vr-chip b{color:#4B473F;font-weight:600;}
 /* 只看关联：顶栏提示条 + 卡片上的 ◎ 按钮 */
-.iso-chip{display:none;align-items:center;gap:5px;flex:none;max-width:156px;border:1px solid #DCD6C8;background:#fff;
+.iso-chip{display:none;align-items:center;gap:5px;flex:0 1 auto;min-width:0;max-width:156px;overflow:hidden;border:1px solid #DCD6C8;background:#fff;
   border-radius:14px;padding:3px 9px;font-size:10.5px;color:var(--ink2);cursor:pointer;box-shadow:0 1px 3px -1px rgba(30,28,25,.14);white-space:nowrap;}
 .iso-chip.on{display:inline-flex;}
 .iso-chip.filter-chip{border-color:#C9BEE0;background:#F6F3FC;color:#4E437A;}
@@ -654,14 +666,37 @@ input,textarea,select{font-family:inherit;}
 .node{touch-action:none;}
 .node-label{touch-action:none;}
 
+@media (min-width:801px) and (max-width:1024px){
+  .topbar .iso-chip{max-width:99px;}
+  .topbar .iso-chip i{display:none;}
+  .topbar .search,.topbar .search:focus-within{width:116px;}
+}
+@media (max-width:800px){
+  :root{--topbar:86px;}
+  .topbar{padding-bottom:34px;}
+  .category-filter{position:absolute;left:8px;bottom:4px;min-height:30px;border-radius:12px;}
+  .category-filter select{width:clamp(82px,24vw,150px);height:28px;}
+  .project-tools{position:absolute;right:8px;bottom:5px;gap:5px;}
+  @media(max-width:390px){
+    .project-tools{gap:3px}
+    .project-tools .quad-chip,.project-tools #planBtn{padding:3px 5px;font-size:10.5px}
+    .project-tools #planBtn b{display:none}
+    .category-filter select{width:65px}
+  }
+  @media(max-width:360px){
+    .category-filter{gap:3px;padding-inline:5px 4px}
+    .category-filter select{width:52px}
+  }
+  .project-tools .quad-chip{min-height:28px;}
+}
 @media (max-width:720px){
-  :root{--topbar:56px;--lanehdr:58px;}
-  .topbar{gap:4px;padding:0 8px;flex-wrap:nowrap;overflow:hidden;}
+  :root{--lanehdr:58px;}
+  .topbar{gap:4px;padding:0 8px 34px;flex-wrap:nowrap;overflow:hidden;}
   .brand{gap:5px;}
   .brand h1{font-size:15px;letter-spacing:.03em;}
   .brand .sub{display:none;}
   .brand .mark{width:22px;height:22px;font-size:11px;}
-  .stats,.search,.today-txt,.vr-chip,.save-badge,#quadBtn,.iso-chip{display:none!important;}
+  .stats,.search,.today-txt,.vr-chip,.save-badge,.iso-chip{display:none!important;}
   #planBtn{padding:4px 6px;font-size:10.5px;gap:2px;border-radius:12px;}
   .spacer{flex:1;min-width:0;}
   .views{padding:2px;gap:0;}
@@ -1174,6 +1209,24 @@ input,textarea,select{font-family:inherit;}
 .pl-find .pl-ic{height:15px;width:15px}
 .pl-query [data-pmobile],.pl-strip{display:none}
 .pl-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d6cebd transparent;padding:0 var(--space) 14px;overflow-anchor:none}
+.pl-focus{margin:14px 0 4px;padding:10px 12px;border:1px solid #c7dacf;border-radius:12px;background:#f2f8f3}
+.pl-focus-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--green)}
+.pl-focus-head small,.pl-focus>p{color:var(--sub);font-size:12px}
+.pl-focus .pl-task{padding-left:3px}
+.pl-focus .pl-task:hover{background:#eaf3eb}
+.pl-focus .pl-meta{max-width:none}
+.pl-focus-actions{display:flex;flex:none;gap:4px}
+.pl-focus-actions button,.pl-task [data-pfocus],.rd-goal [data-goal-plan]{
+  min-height:30px;padding:3px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:#245d49;font-size:12px}
+.pl-focus-actions button:disabled{opacity:.4}
+.pl-task [data-pfocus][aria-pressed=true]{color:#245d49;background:#e2f0e7;border-color:#bdd5c6}
+.rd-goal [data-goal-plan]{display:block;margin-top:8px}
+@media(max-width:620px){
+  .pl-focus .pl-task{flex-wrap:wrap;gap:8px}
+  .pl-focus .pl-task-body{flex-basis:calc(100% - 36px)}
+  .pl-focus-actions{margin-left:28px}
+  .pl-focus-actions button,.pl-task [data-pfocus]{min-height:34px}
+}
 .pl-group{padding-top:16px}
 .pl-group+.pl-group{margin-top:6px;border-top:1px solid var(--rule)}
 .pl-gh{min-height:36px;gap:7px;margin:0 0 3px -7px}
@@ -1382,9 +1435,14 @@ input,textarea,select{font-family:inherit;}
     </div>
   </a>
   <div class="stats" id="stats"></div>
-  <button class="quad-chip" id="quadBtn" title="四象限：给所有未完成项目分类（紧急 × 重要）">▦ 四象限</button>
-  <button class="quad-chip" id="canvasBtn" title="查看事件画布和独立草稿">✣ 画布库</button>
-  <button class="quad-chip" id="planBtn" title="计划表：把想做的事排到某一天（事件 × 日期）">▤ 计划表</button>
+  <div class="project-tools">
+    <button class="quad-chip" id="quadBtn" title="四象限：给所有未完成项目分类（紧急 × 重要）">▦ 四象限</button>
+    <button class="quad-chip" id="canvasBtn" title="查看事件画布和独立草稿">✣ 画布库</button>
+    <button class="quad-chip" id="planBtn" title="计划表：把想做的事排到某一天（事件 × 日期）">▤ 计划表</button>
+  </div>
+  <label class="category-filter" id="categoryFilter"><span>分类</span>
+    <select id="fCat" aria-label="筛选事件分类"><option value="">全部</option></select>
+  </label>
   <button class="iso-chip" id="isoChip" title="点击恢复显示全部事件"></button>
   <button class="iso-chip filter-chip" id="filterChip" title="点击清除当前筛选"></button>
   <div class="spacer"></div>
@@ -1538,7 +1596,7 @@ const REL = {
 
 const state = {
   view:0, laneW:1, density:'simple', relMode:'all',
-  status:'all', cat:'all', hideEnded:false,
+  status:'all', cat:null, hideEnded:false,
   selected:null, focusNode:null, attView:null, relView:null, q:'', search:'', searchOnly:false,
   planScope:'day', planDate:TODAY,   /* 计划表：日/周/月 + 当前锚点日期 */
   jumpTo:null,          /* 「跳到日期」定位到的日期：整行高亮，直到清除 */
@@ -1546,6 +1604,11 @@ const state = {
   replay:null,          /* 回放日期；非空即全局只读 */
   save:'ok', lastError:null,
 };
+
+function eventCategories(events){
+  return [...new Set(events.map(e => e.category || '未分类'))]
+    .sort((a,b) => a.localeCompare(b, 'zh-CN'));
+}
 
 /* 事件自身 + 一跳关系（关联线、父事件、子分支）组成"只看这些"集合 */
 function isoSet(id){
@@ -1560,6 +1623,7 @@ function isoSet(id){
 
 const GUTTER = () => (window.innerWidth <= 720 ? 88 : 112);
 const isReadOnly = () => !!state.replay;
+const DAILY_FOCUS_LIMIT = 3;
 
 /* ===================== 2. DB：仓库 + 持久化 ===================== */
 let EVENTS = [];        /* 真实数据（唯一写目标） */
@@ -1646,7 +1710,7 @@ const Persist = (() => {
     base: BASE ? { at: BASE.at, events: BASE.events, links: BASE.links } : null,
     journal: JOURNAL.slice(-150),
     settings:{ view:state.view, viewKey:VIEWS[state.view].k, laneW:state.laneW, density:state.density, relMode:state.relMode,
-      status:state.status, cat:state.cat, hideEnded:state.hideEnded },
+      status:state.status, cat:state.cat ?? 'all', categoryFilter:state.cat, hideEnded:state.hideEnded },
   });
   function save(){
     if (!active()) return true;        /* 未登录：不产生任何本机数据 */
@@ -2504,6 +2568,12 @@ const Domain = (() => {
     if (to && p.dones && typeof p.dones === 'object'){
       Object.keys(p.dones).forEach(k => { if (isDate(k) && k >= date && k <= to && p.dones[k]) dones[k] = true; });
     }
+    const focusDays = {};
+    if (scope==='day' && date && p.focusDays && typeof p.focusDays==='object'){
+      for (const [day,rank] of Object.entries(p.focusDays)){
+        if (isDate(day) && day>=date && day<=(to||date) && Number.isInteger(rank) && rank>=1 && rank<=DAILY_FOCUS_LIMIT) focusDays[day]=rank;
+      }
+    }
     return {
       id: p.id || uid('p'),
       title: String(p.title).slice(0, 80),
@@ -2512,6 +2582,8 @@ const Domain = (() => {
       to,                                      /* 日计划专用：空白 = 单日；有值 = 每天重复到该日 */
       dones,                                   /* 区间计划按天完成的记录 { '2026-12-01': true } */
       done: !!p.done,
+      ...(Object.keys(focusDays).length?{focusDays}:{}),
+      ...(typeof p.sourceNodeId==='string'&&p.sourceNodeId?{sourceNodeId:p.sourceNodeId}:{}),
       createdAt: p.createdAt || Date.now(),
       updatedAt: p.updatedAt || null,
     };
@@ -2981,7 +3053,8 @@ const Import = (() => {
     if (s.density) state.density = (s.density === 'simple') ? 'simple' : 'detail';   /* 旧的「附件」档并入「详细」 */
     if (s.relMode) state.relMode = (s.relMode === 'none') ? 'none' : 'all';          /* 旧的「当前」档已取消 */
     if (s.status) state.status = s.status;
-    if (s.cat) state.cat = s.cat;
+    const cat = s.categoryFilter !== undefined ? s.categoryFilter : (s.cat === 'all' ? null : s.cat);
+    state.cat = typeof cat === 'string' && cat ? cat : null;
     if (typeof s.hideEnded === 'boolean') state.hideEnded = s.hideEnded;
     state.replay = null; state.selected = null; state.focusNode = null;
     refreshView();
@@ -3263,7 +3336,7 @@ const Engine = (() => {
       const map = { active:'进行中', ended:'已结束' };
       list = list.filter(e => statusOf(e) === map[state.status]);
     }
-    if (state.cat !== 'all') list = list.filter(e => (e.category || '未分类') === state.cat);
+    if (state.cat !== null) list = list.filter(e => (e.category || '未分类') === state.cat);
     if (state.isolate) { const iso = isoSet(state.isolate); list = list.filter(e => iso.has(e.id)); }
     if (state.searchOnly && (state.q || '').trim()) {
       const q = state.q.trim().toLowerCase();
@@ -3492,6 +3565,11 @@ const EventReader = (() => {
     const attrs = `data-att-view="${esc(a.id)}" data-kind="${n?'node':'event'}" ${n?`data-node="${esc(n.id)}"`:''}`;
     return `<button class="drow att" ${attrs}>${icon('file')}<span>${esc(a.name)}</span><em>${n?md(n.date)+' · '+esc(n.title):'事件附件'}</em></button>`;
   }
+  function progressGoal(n,ev,ro){
+    if(!String(n.goal||'').trim()) return '';
+    const linked=ev.plans?.some(p=>p.sourceNodeId===n.id);
+    return `<div class="rd-goal"><strong>下一步</strong>${esc(n.goal)}${ro?'':`<button data-goal-plan="${esc(n.id)}">${linked?'查看已转计划':'转为计划'}</button>`}</div>`;
+  }
   function entry(n,ev,ro){
     const node = esc(n.id);
     return `<article class="rd-entry" data-entry-id="${node}">
@@ -3505,7 +3583,7 @@ const EventReader = (() => {
       </div>
       <h3><button class="rd-title" data-jump-node="${node}" title="查看节点详情">${esc(n.title)}</button></h3>
       ${n.text?`<div class="rd-text">${esc(n.text)}</div>`:''}
-      ${n.goal?`<div class="rd-goal"><strong>下一步</strong>${esc(n.goal)}</div>`:''}
+      ${progressGoal(n,ev,ro)}
       ${n.att?.length?`<div class="att-chips">${n.att.map(a=>`<button class="att-chip" data-att-view="${esc(a.id)}" data-kind="node" data-node="${node}">${icon('file')}<span>${esc(a.name)}</span></button>`).join('')}</div>`:''}
     </article>`;
   }
@@ -3621,7 +3699,7 @@ const EventReader = (() => {
       </div>
       <div class="dsec">
         ${n.text?`<div class="rd-text">${esc(n.text)}</div>`:`<div class="empty-note">还没有记录正文。${ro?'':'点击「编辑节点」补充。'}</div>`}
-        ${n.goal?`<div class="rd-goal"><strong>下一步</strong>${esc(n.goal)}</div>`:''}
+        ${progressGoal(n,ev,ro)}
       </div>
       ${n.att?.length?`<div class="dsec"><h4>节点附件 · ${n.att.length}</h4><div class="dlist">${n.att.map(a=>fileButton(a,n)).join('')}</div></div>`:''}
       ${links?`<div class="dsec"><h4>关联节点</h4><div class="dlist">${links}</div></div>`:''}
@@ -3754,6 +3832,7 @@ const Render = (() => {
     links();
     header();
     stats();
+    categoryFilter();
     views();
     drawer();
     pill();
@@ -4158,6 +4237,19 @@ const Render = (() => {
     }
   }
 
+  function categoryFilter(){
+    const select = document.getElementById('fCat');
+    const categories = eventCategories(VIEW_EVENTS);
+    if (state.cat !== null && !categories.includes(state.cat)) categories.unshift(state.cat);
+    const options = [''].concat(categories);
+    if (select.options.length !== options.length || options.some((value,i) => select.options[i].value !== value)){
+      select.replaceChildren(...options.map(value => new Option(value || '全部', value)));
+    }
+    select.value = state.cat ?? '';
+    select.title = state.cat ?? '筛选事件分类';
+    document.getElementById('categoryFilter').classList.toggle('on', state.cat !== null);
+  }
+
   function stats(){
     const isoEv = state.isolate ? findEv(state.isolate) : null;
     const chip = document.getElementById('isoChip');
@@ -4171,7 +4263,6 @@ const Render = (() => {
     if (fChip){
       const parts = [];
       if (state.status !== 'all') parts.push(state.status === 'active' ? '进行中' : '已结束');
-      if (state.cat !== 'all') parts.push('分类: ' + state.cat);
       if (state.hideEnded) parts.push('隐藏已结束');
       fChip.classList.toggle('on', parts.length > 0);
       fChip.innerHTML = parts.length
@@ -4242,7 +4333,6 @@ const Render = (() => {
   function panel(){
     const panelEl = document.getElementById('panel');
     const sc = panelEl.scrollTop;   /* 重建面板时保留滚动位置与开启状态 */
-    const cats = ['all'].concat(Array.from(new Set(VIEW_EVENTS.map(e => e.category || '未分类'))));
     let hintHidden = false;
     try{ hintHidden = localStorage.getItem('tf.hideHint') === '1'; }catch(e){}
     const ro = isReadOnly();
@@ -4285,8 +4375,6 @@ const Render = (() => {
         <div class="prow"><span>状态</span><select id="fStatus">
           ${[['all','全部'],['active','进行中'],['ended','已结束']].map(([k,t]) =>
             `<option value="${k}" ${state.status===k?'selected':''}>${t}</option>`).join('')}</select></div>
-        <div class="prow"><span>分类</span><select id="fCat">
-          ${cats.map(c => `<option value="${esc(c)}" ${state.cat===esc(c)?'selected':''}>${c==='all'?'全部':esc(c)}</option>`).join('')}</select></div>
         <div class="prow"><span>隐藏已结束</span><div class="switch ${state.hideEnded?'on':''}" data-hide-ended><i></i></div></div>
       </div>
       <div class="pgroup">
@@ -4514,6 +4602,9 @@ const UI = (() => {
   function fieldHTML(f){
     const v = f.value == null ? '' : f.value;
     if (f.type === 'text') return `<div class="field"><label>${f.label}</label><input type="text" data-key="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder||'')}"></div>`;
+    if (f.type === 'category') return `<div class="field"><label for="eventCategory">分类</label>
+      <input id="eventCategory" data-key="category" type="text" list="eventCategoryOptions" value="${esc(v)}" placeholder="选择已有分类，或输入新分类">
+      <datalist id="eventCategoryOptions">${eventCategories(EVENTS).map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>`;
     if (f.type === 'password') return `<div class="field"><label>${f.label}</label><input type="password" data-key="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder||'')}" autocomplete="new-password"></div>`;
     if (f.type === 'date') return `<div class="field"><label>${f.label}</label><input type="date" data-key="${f.key}" value="${esc(v)}"></div>`;
     if (f.type === 'time') return `<div class="field"><label>${f.label}</label><input type="time" data-key="${f.key}" value="${esc(v || '00:00')}"></div>`;
@@ -7723,17 +7814,20 @@ const Actions = (() => {
   }
 
   function setQuad(id, q){
-    const ev = findLive(id); if (!ev) return false;
-    return commit(() => { ev.quad = ['q1','q2','q3','q4'].includes(q) ? q : ''; ev.updatedAt = Date.now(); });
+    const ev = findLive(id);
+    if (!ev || (ev.quad||'')===q || !['','q1','q2','q3','q4'].includes(q)) return false;
+    return commit(() => { ev.quad = q; ev.updatedAt = Date.now(); });
   }
 
   /* 编辑、打卡、导图同步共用同一份计划。日期改变时只保留仍在区间内的打卡。 */
-  function addPlan(id,title,date,scope='day',to=''){
+  function addPlan(id,title,date,scope='day',to='',sourceNodeId=''){
     const ev=findLive(id);
     const values={title:String(title||'').trim(),scope,date:date||'',to:to||''};
     const issue=planIssue(ev,values);
     if(issue){ UI.toast(issue); return false; }
-    const p=normPlan(values);
+    if(sourceNodeId && (!ev.nodes.some(n=>n.id===sourceNodeId && String(n.goal||'').trim()) ||
+      ev.plans.some(p=>p.sourceNodeId===sourceNodeId))) return false;
+    const p=normPlan({...values,sourceNodeId});
     return commit(()=>{ (ev.plans ||= []).push(p); ev.updatedAt=Date.now(); });
   }
 
@@ -7761,7 +7855,43 @@ const Actions = (() => {
       if('done' in patch) next.done=!!patch.done;
       if(p.date && !next.date) next.done=false;
     }
-    return commit(()=>{ Object.assign(p,next); p.updatedAt=ev.updatedAt=Date.now(); });
+    return commit(()=>{
+      Object.assign(p,next);
+      if(!next.focusDays) delete p.focusDays;
+      p.updatedAt=ev.updatedAt=Date.now();
+    });
+  }
+
+  function updateDailyFocus(id,planId,date,change){
+    if(isReadOnly() || date!==cutDate()) return false;
+    const ev=findLive(id), p=ev?.plans.find(x=>x.id===planId);
+    if(!p || p.scope!=='day' || !planCovers(p,date)) return false;
+    const current=dailyFocus(EVENTS,date);
+    const next=current.slice();
+    const index=next.findIndex(item=>item.p===p);
+    if(change==='toggle'){
+      if(index>=0) next.splice(index,1);
+      else{
+        if(planDoneOn(p,date)) return false;
+        if(next.length>=DAILY_FOCUS_LIMIT){UI.toast('今日重点最多 3 项，请先移出一项');return false}
+        next.push({ev,p});
+      }
+    }else{
+      const target=index+(change==='up'?-1:1);
+      if(index<0 || target<0 || target>=next.length) return false;
+      [next[index],next[target]]=[next[target],next[index]];
+    }
+    const ranks=new Map(next.map((item,i)=>[item.p,i+1]));
+    return commit(()=>{
+      for(const item of new Set([...current,...next])){
+        const rank=ranks.get(item.p);
+        if(item.p.focusDays?.[date]===rank) continue;
+        const days={...item.p.focusDays};
+        if(rank) days[date]=rank; else delete days[date];
+        if(Object.keys(days).length) item.p.focusDays=days; else delete item.p.focusDays;
+        item.p.updatedAt=item.ev.updatedAt=Date.now();
+      }
+    });
   }
 
   function removePlan(id,planId){
@@ -7897,7 +8027,7 @@ const Actions = (() => {
   }
 
   return { createEvent, updateEvent, addNode, updateNode, moveNode, deleteNode, createBranch, endEvent, reopen,
-    removeEvent, restoreTrash, setResult, setQuad, addPlan, updatePlan, removePlan, cyclePlan, setMind, attach, updateAtt, detach, link, linkNodes, updateLink, unlink,
+    removeEvent, restoreTrash, setResult, setQuad, addPlan, updatePlan, updateDailyFocus, removePlan, cyclePlan, setMind, attach, updateAtt, detach, link, linkNodes, updateLink, unlink,
     replaceAll, mergeImport, clearAll, loadSample };
 })();
 
@@ -7999,7 +8129,7 @@ function formNewEvent(date){
       { type:'text', key:'title', label:'事件名称', placeholder:'例如：准备一次长途旅行' },
       { type:'date', key:'start', label:'开始日期', value:date },
       { type:'time', key:'startTime', label:'开始时间（同日排序用）', value:'00:00' },
-      { type:'text', key:'category', label:'分类', placeholder:'产品 / 工作 / 健康 / 学习…', value:'未分类' },
+      { type:'category', key:'category' },
       { type:'color', key:'color', label:'生命线颜色', value:PALETTE[0] },
       { type:'textarea', key:'desc', label:'事件描述（可留空）', placeholder:'这件事为什么从这一天开始？', rows:6, count:true },
     ],
@@ -8020,7 +8150,7 @@ function formEditEvent(id){
     title:'编辑事件',
     fields:[
       { type:'text', key:'title', label:'事件名称', value:ev.title },
-      { type:'text', key:'category', label:'分类', value:ev.category || '未分类' },
+      { type:'category', key:'category', value:ev.category || '未分类' },
       { type:'date', key:'start', label:'开始日期', value:ev.start },
       { type:'time', key:'startTime', label:'开始时间', value:ev.startTime || '00:00' },
       { type:'date', key:'end', label:'结束日期（清空＝进行中）', value:ev.end || '' },
@@ -8088,7 +8218,7 @@ function formBranch(parentId, date){
     fields:[
       { type:'text', key:'title', label:'分支事件名称', placeholder:'例如：为这次旅行单独做预算' },
       { type:'date', key:'start', label:'分支开始日期', value:date },
-      { type:'text', key:'category', label:'分类', value:ev.category || '未分类' },
+      { type:'category', key:'category', value:ev.category || '未分类' },
       { type:'color', key:'color', label:'生命线颜色', value:PALETTE[4] },
       { type:'textarea', key:'text', label:'分支原因（可留空）', rows:6, count:true },
     ],
@@ -8267,18 +8397,19 @@ function quadCardHTML(ev, cut, activeQ){
   const goalNode = nodes.slice().reverse().find(n => n.goal);
   const days = db(ev.start, cut) + 1;
   return `<div class="qcard" data-qev="${ev.id}" draggable="true" title="点击进入项目；也可拖到其它象限">
-    <div class="qt"><b>${esc(ev.title)}</b><span class="qd">${days} 天</span></div>
+    <div class="qt"><button type="button" data-qopen="${esc(ev.id)}">${esc(ev.title)}</button><span class="qd">${days} 天</span></div>
     <div class="qm">${nodes.length} 个节点${nodes.length ? ' · 最近 ' + md(nodes[nodes.length-1].date) : ''}</div>
     ${goalNode ? `<div class="qg">→ ${esc(goalNode.goal)}</div>` : ''}
     <div class="qb">${['q1','q2','q3','q4'].map((q,i) =>
-      `<button data-qmove="${ev.id}" data-qto="${q}" class="${activeQ===q?'on':''}" title="移到 ${QUAD_META[q].n} · ${QUAD_META[q].s}">${i+1}</button>`).join('')}</div>
+      `<button data-qmove="${ev.id}" data-qto="${q}" class="${activeQ===q?'on':''}" title="移到 ${QUAD_META[q].n} · ${QUAD_META[q].s}">${i+1}</button>`).join('')}${activeQ?`<button data-qmove="${esc(ev.id)}" data-qto="" class="q-text">移回未分类</button>`:''}
+      ${activeQ==='q2'?`<button data-qplan="${esc(ev.id)}" class="q-text">安排计划</button>`:''}</div>
   </div>`;
 }
 
 function formQuad(){
   if (isReadOnly()){ UI.toast('历史回放中为只读，不能调整分类'); return; }
   const cut = cutDate();
-  const list = sortEvents(EVENTS.filter(e => !e.end && e.start <= cut));
+  const list = sortEvents(EVENTS.filter(e => statusOf(e,cut)==='进行中'));
   const byQ = { q1:[], q2:[], q3:[], q4:[], '':[] };
   list.forEach(e => byQ[e.quad || ''].push(e));
   const done = list.length - byQ[''].length;
@@ -8311,10 +8442,18 @@ function formQuad(){
 function bindQuad(){
   const m = document.getElementById('modal');
   if (!m) return;
+  const move=(id,to)=>{
+    const top=m.querySelector('.modal-body').scrollTop;
+    if(!Actions.setQuad(id,to)) return;
+    formQuad();
+    m.querySelector('.modal-body').scrollTop=top;
+    [...m.querySelectorAll('[data-qopen]')].find(b=>b.dataset.qopen===id)?.focus({preventScroll:true});
+  };
+  m.querySelectorAll('[data-qplan]').forEach(b=>{b.onclick=e=>{e.stopPropagation();openEventPlan(b.dataset.qplan)}});
   m.querySelectorAll('[data-qmove]').forEach(b => {
     b.onclick = ev => {
       ev.stopPropagation();
-      if (Actions.setQuad(b.dataset.qmove, b.dataset.qto)) formQuad();
+      move(b.dataset.qmove,b.dataset.qto);
     };
   });
   m.querySelectorAll('[data-qev]').forEach(card => {
@@ -8337,7 +8476,7 @@ function bindQuad(){
       ev.preventDefault();
       col.classList.remove('over');
       const id = ev.dataTransfer.getData('text/plain');
-      if (id && Actions.setQuad(id, col.dataset.dropQuad)) formQuad();
+      if(id) move(id,col.dataset.dropQuad);
     };
   });
 }
@@ -8363,6 +8502,11 @@ function planRange(anchor=state.planDate,scope=state.planScope){
 }
 function planCovers(p,d){
   return !!p.date && (p.to ? d>=p.date && d<=p.to : p.date===planAnchor(d,p.scope));
+}
+function dailyFocus(events,day){
+  return events.flatMap(ev=>(ev.plans||[]).filter(p=>p.scope==='day' && p.focusDays?.[day] && planCovers(p,day)).map(p=>({ev,p})))
+    .sort((a,b)=>a.p.focusDays[day]-b.p.focusDays[day] ||
+      String(a.ev.id).localeCompare(String(b.ev.id)) || String(a.p.id).localeCompare(String(b.p.id)));
 }
 function planDoneOn(p,d){ return p.to ? !!p.dones?.[d] : !!p.done; }
 function planComplete(p){
@@ -8413,6 +8557,20 @@ function planIssue(ev,p,old=null){
   if(ev.plans?.some(x=>x!==old && x.scope===p.scope && x.date===key && (x.to||'')===(p.to||'') && x.title.trim()===p.title))
     return '这个事件在同一时段已有同名计划';
   return '';
+}
+
+function openEventPlan(eventId,nodeId=''){
+  const ev=findLive(eventId);
+  if(!ev || isReadOnly()) return;
+  const node=nodeId?ev.nodes.find(n=>n.id===nodeId):null;
+  if(nodeId && !String(node?.goal||'').trim()) return;
+  const existing=node && ev.plans.find(p=>p.sourceNodeId===node.id);
+  const today=cutDate(), start=today<ev.start?ev.start:today;
+  UI.close();
+  state.planScope=existing?.scope||'day';
+  state.planDate=existing?.date||start;
+  formPlan({event:eventId,edit:existing?.id,create:!existing,nodeId:node?.id,
+    title:node?String(node.goal).trim().slice(0,80):'',unscheduled:!!ev.end && start>ev.end});
 }
 
 /* 计划表在一次打开期间保留筛选条件、浏览月份和列表位置。 */
@@ -8561,7 +8719,10 @@ function formPlan(origin=null){
     const searched=rows.filter(r=>!q||r.search.includes(q));
     const data=searched.filter(r=>!owner||owner===r.ev.id);
     const here=data.filter(r=>r.here);
-    const selected=data.filter(r=>matches(r,filter));
+    const showFocus=scope==='day' && stamp===today && filter==='all' && !q && !owner;
+    const pinned=showFocus?dailyFocus(events,today).slice(0,DAILY_FOCUS_LIMIT)
+      .map(({p})=>rows.find(r=>r.p===p)).filter(Boolean):[];
+    const selected=data.filter(r=>matches(r,filter) && !pinned.includes(r));
     const counts=new Map();
     for(const r of searched) if(matches(r,filter)) counts.set(r.ev.id,1+(counts.get(r.ev.id)||0));
     elAll('[data-pscope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pscope===scope)));
@@ -8582,7 +8743,11 @@ function formPlan(origin=null){
     const compare=(a,b)=>Number(filter!=='late'&&a.done)-Number(filter!=='late'&&b.done) ||
       (a.link?.priority||2)-(b.link?.priority||2) || sortKey(a).localeCompare(sortKey(b)) ||
       (a.p.createdAt||0)-(b.p.createdAt||0) || String(a.p.id).localeCompare(String(b.p.id));
-    list.innerHTML=Array.from(groups,([ev,tasks])=>{
+    const focusHTML=showFocus?`<section class="pl-focus" aria-label="${ro?'当日重点':'今日重点'}">
+      <div class="pl-focus-head"><strong>${ro?'当日重点':'今日重点'}</strong><small>${pinned.length} / ${DAILY_FOCUS_LIMIT}</small></div>
+      ${pinned.length?pinned.map((r,i)=>row(r,i,pinned.length)).join(''):`<p>${ro?'当天没有标记重点。':'从下方待办选择「设为重点」，最多 3 项。'}</p>`}
+    </section>`:'';
+    const groupsHTML=Array.from(groups,([ev,tasks])=>{
       const folded=collapsed.has(ev.id);
       const done=tasks.filter(x=>x.done).length;
       return `<section class="pl-group" style="--pl-color:${color(ev)}">
@@ -8591,10 +8756,12 @@ function formPlan(origin=null){
           <span>${filter==='all'?done+' / ':''}${tasks.length}${filter==='all'?'':' 项'}</span>
           ${ro?'':btn('plus','为该事件添加计划',`data-padd="${esc(ev.id)}"`)}
         </div>
-        <div ${folded?'hidden':''}>${tasks.sort(compare).map(row).join('')}</div>
+        <div ${folded?'hidden':''}>${tasks.sort(compare).map(r=>row(r)).join('')}</div>
       </section>`;
-    }).join('') || `<div class="pl-empty">${icon('calendar')}<b>${q?'没有匹配的计划':!events.length?'先创建一个事件':({none:'没有未安排的计划',late:'没有逾期计划',todo:'没有待办计划',done:'还没有已完成的计划'})[filter]||'该时段暂无计划'}</b>
+    }).join('');
+    const emptyHTML=`<div class="pl-empty">${icon('calendar')}<b>${q?'没有匹配的计划':!events.length?'先创建一个事件':({none:'没有未安排的计划',late:'没有逾期计划',todo:'没有待办计划',done:'还没有已完成的计划'})[filter]||'该时段暂无计划'}</b>
       ${q||owner?'<button data-pclear>清除筛选</button>':ro?'':events.length?'<button data-pcreate>＋ 新建计划</button>':'<button data-pnew>＋ 新建事件</button>'}</div>`;
+    list.innerHTML=focusHTML+(groupsHTML || (pinned.length?'':emptyHTML));
     list.scrollTop=top;
     const hint=filter==='none'?'未安排的'+modes[scope]+'，可排入当前时段':filter==='late'?ymd(today)+' 之前未完成的'+modes[scope]:scope==='day'?
       (!ro&&matchMedia('(min-width:901px)').matches?'拖动单次待办到左侧日历即可改期':'日计划按天打卡'):scope==='week'?'周计划独立统计，周一至周日':'月计划独立统计，按自然月安排';
@@ -8605,26 +8772,34 @@ function formPlan(origin=null){
       (next||card).focus({preventScroll:true});
     }
   }
-  function row(r){
+  function row(r,focusIndex=-1,focusCount=0){
     const {p,ev,link}=r, id=esc(ev.id+'::'+p.id);
+    const focused=focusIndex>=0;
     const late=filter==='late', done=late?false:r.done;
+    const marked=!!p.focusDays?.[today];
+    const canFocus=!ro && scope==='day' && stamp===today && r.here && !late && (marked||!done);
+    const focusButton=canFocus?`<button data-pfocus="${id}" aria-pressed="${marked}">${marked?'移出重点':'设为重点'}</button>`:'';
     const note=link?.deadline && !done ? (link.deadline<today?'已过截止日':dateLabel(link.deadline)+' 截止'):'';
     let toggle;
     if(!p.date) toggle=btn('calendar','安排到所选时段',`data-passign="${id}" ${ro?'disabled':''}`);
     else toggle=`<button role="checkbox" class="pl-check" aria-checked="${done}" aria-label="${esc(p.title)}" data-pcycle="${id}" ${ro?'disabled':''} title="${late?'补记 '+ymd(r.overdue):done?'取消完成，保留排期':'标记完成'}">${done?icon('check'):''}</button>`;
-    const canMove=!ro&&!p.to&&!p.done;
+    const canMove=!ro&&!focused&&!p.to&&!p.done;
     return `<div class="pl-task ${done?'is-done':''}" data-prow="${id}" ${canMove?'draggable="true"':''}>
       ${toggle}<div class="pl-task-body">
         <button class="pl-task-title" data-pedit="${id}" ${ro?'disabled':''}>${esc(p.title)}</button>
-        <div class="pl-meta">${late?`<span class="pl-late">${p.to?'最早漏打 ':''}${dateLabel(r.overdue)}${p.scope==='week'?' 起一周':p.scope==='month'?' 所在月':''}</span>`:''}
+        <div class="pl-meta">${focused?`<span>${esc(ev.title)}</span>`:''}${late?`<span class="pl-late">${p.to?'最早漏打 ':''}${dateLabel(r.overdue)}${p.scope==='week'?' 起一周':p.scope==='month'?' 所在月':''}</span>`:''}
           ${p.to?`<span title="${ymd(p.date)} 至 ${ymd(p.to)}">${icon('repeat')}每日 · ${Object.keys(p.dones||{}).length}/${db(p.date,p.to)+1} 天</span>`:''}
           ${link?.priority===1&&!done?'<span class="pl-flag">高优先</span>':''}
           ${note?`<span class="${link.deadline<today?'pl-late':''}">${esc(note)}</span>`:''}
+          ${p.sourceNodeId&&ev.nodes?.some(n=>n.id===p.sourceNodeId)?`<button data-pnode-event="${esc(ev.id)}" data-pnode="${esc(p.sourceNodeId)}">来源进展</button>`:''}
           ${link?`<button data-origin="${esc(ev.id)}" data-origin-plan="${esc(p.id)}" title="定位到思维导图">${icon('map')}导图</button>`:''}
           ${!ro&&!p.date?`<button class="pl-assign" data-passign="${id}">排到 ${scope==='month'?Number(stamp.slice(5,7))+' 月':md(stamp)+(scope==='week'?' 当周':'')}</button>`:''}
           ${late?`<button data-pgo="${r.overdue}">查看日期</button>`:''}
         </div>
-      </div>${ro?'':btn('pen','编辑计划',`data-pedit="${id}"`)}
+      </div>${focused&&!ro?`<div class="pl-focus-actions">
+        <button data-pfocus-up="${id}" ${focusIndex===0?'disabled':''} aria-label="上移重点">↑</button>
+        <button data-pfocus-down="${id}" ${focusIndex===focusCount-1?'disabled':''} aria-label="下移重点">↓</button>${focusButton}</div>`:focusButton}
+      ${ro?'':btn('pen','编辑计划',`data-pedit="${id}"`)}
     </div>`;
   }
 
@@ -8640,7 +8815,7 @@ function formPlan(origin=null){
   function changed(message,reset=false){
     historyDepth++;read();render(reset,message);
   }
-  function editor(ev,p){
+  function editor(ev,p,seed=null){
     if(ro) return;
     if(!events.length){ UI.close();formNewEvent(range.anchor);return; }
     const editing=!!p, source=editing && planNodes(ev).find(n=>n.planId===p.id);
@@ -8649,13 +8824,13 @@ function formPlan(origin=null){
     const start=p?.date||range.anchor;
     dlg.innerHTML=`<form class="pl-form" novalidate>
       <header><h3 id="pl-editor-title">${editing?'编辑计划':'新建计划'}</h3>${btn('close','关闭编辑','data-pdismiss')}</header>
-      <label>计划内容<input data-ptitle maxlength="80" autocomplete="off" placeholder="写下要完成的事" value="${esc(p?.title||'')}" required></label>
+      <label>计划内容<input data-ptitle maxlength="80" autocomplete="off" placeholder="写下要完成的事" value="${esc(p?.title||seed?.title||'')}" required></label>
       <div class="pl-two">
-        <label>所属事件<select data-powner ${editing?'disabled':''}>${opts(events.map(e=>[e.id,e.title]),initial)}</select></label>
+        <label>所属事件<select data-powner ${editing||seed?.nodeId?'disabled':''}>${opts(events.map(e=>[e.id,e.title]),initial)}</select></label>
         <label>计划类型<select data-ptype>${opts(Object.entries(modes),scope)}</select></label>
       </div>
       <div class="pl-options">
-        <label><input type="checkbox" data-punscheduled ${(editing?!p.date:filter==='none')?'checked':''}>暂不安排日期</label>
+        <label><input type="checkbox" data-punscheduled ${(editing?!p.date:seed?.unscheduled||filter==='none')?'checked':''}>暂不安排日期</label>
         <label data-prepeat-label><input type="checkbox" data-prepeat ${p?.to?'checked':''}>每日重复</label>
       </div>
       <div class="pl-two" data-pdates>
@@ -8716,7 +8891,7 @@ function formPlan(origin=null){
       const target=normPlan({...values,id:'target'});
       function save(){
         if(!validTarget()) return;
-        const ok=editing?Actions.updatePlan(toEvent.id,p.id,values):Actions.addPlan(toEvent.id,values.title,values.date,values.scope,values.to);
+        const ok=editing?Actions.updatePlan(toEvent.id,p.id,values):Actions.addPlan(toEvent.id,values.title,values.date,values.scope,values.to,seed?.nodeId);
         if(!ok){error.textContent='计划未保存，请检查排期和所属事件。';return}
         dlg.close();
         if(owner&&owner!==toEvent.id) owner='';
@@ -8837,6 +9012,17 @@ function formPlan(origin=null){
       render();return;
     }
     if(d.pevent){UI.close();selectEvent(d.pevent);return}
+    if(d.pnode){UI.close();selectNode(d.pnodeEvent,d.pnode);return}
+    const focusId=d.pfocus||d.pfocusUp||d.pfocusDown;
+    if(focusId && !ro){
+      const r=rows.find(x=>x.ev.id+'::'+x.p.id===focusId);
+      if(r && Actions.updateDailyFocus(r.ev.id,r.p.id,today,d.pfocusUp?'up':d.pfocusDown?'down':'toggle')){
+        changed('今日重点已更新');
+        if(!card.contains(document.activeElement) || document.activeElement===card)
+          elAll('[data-pfocus]').find(x=>x.dataset.pfocus===focusId)?.focus({preventScroll:true});
+      }
+      return;
+    }
     if(d.originPlan){
       const ev=findEv(d.origin), id=MindMap.planSource(ev,d.originPlan);
       if(id){UI.close();EventCanvas.open(ev.id,id)}
@@ -8895,7 +9081,11 @@ function formPlan(origin=null){
   });
   read();render(true);
   card.focus({preventScroll:true});
-  if(origin){
+  if(origin?.create || origin?.edit){
+    const ev=findLive(origin.event);
+    const p=origin.edit && ev?.plans.find(p=>p.id===origin.edit);
+    if(ev && (origin.create||p)) editor(ev,p||null,origin.create?origin:null);
+  }else if(origin){
     const hit=elAll('[data-origin-plan]').find(b=>b.dataset.originPlan===origin.id && b.dataset.origin===origin.event);
     if(hit){ hit.scrollIntoView({block:'center'});hit.focus({preventScroll:true}) }
   }
@@ -9046,7 +9236,7 @@ function showErrors(){
     }
     if (e.target.closest('#isoChip')){ state.isolate = null; Render.all(); UI.toast('已恢复显示全部事件'); return; }
     if (e.target.closest('#filterChip') || e.target.closest('[data-clear-filters]')){
-      state.cat = 'all'; state.status = 'all'; state.hideEnded = false; state.q = ''; state.searchOnly = false;
+      state.cat = null; state.status = 'all'; state.hideEnded = false; state.q = ''; state.searchOnly = false;
       const si = document.getElementById('searchInput'); if (si) si.value = '';
       const sc = document.getElementById('searchClear'); if (sc) sc.hidden = true;
       const sp = document.getElementById('searchPop'); if (sp) sp.hidden = true;
@@ -9173,6 +9363,8 @@ function showErrors(){
         selectNode(evId || state.selected, jn.dataset.jumpNode); return;
       }
       const nl = e.target.closest('[data-nlink]'); if (nl){ if (isReadOnly()){ UI.toast('回放只读'); return; } formLinkNode(state.selected, nl.dataset.nlink); return; }
+      const goalPlan = e.target.closest('[data-goal-plan]');
+      if(goalPlan){openEventPlan(state.selected,goalPlan.dataset.goalPlan);return}
       const ne = e.target.closest('[data-nedit]'); if (ne){ formEditNode(state.selected, ne.dataset.nedit); return; }
       const nb = e.target.closest('[data-nbranch]'); if (nb){ const ev = findEv(state.selected); const n = ev.nodes.find(x=>x.id===nb.dataset.nbranch); if (n) formBranch(state.selected, n.date); return; }
       const na = e.target.closest('[data-natt]'); if (na){ formAttachment('node', state.selected, na.dataset.natt); return; }
@@ -9269,7 +9461,11 @@ function showErrors(){
   });
   panelEl.addEventListener('change', e => {
     if (e.target.id === 'fStatus'){ state.status = e.target.value; Render.all(); }
-    if (e.target.id === 'fCat'){ state.cat = e.target.value; Render.all(); }
+  });
+  document.getElementById('fCat').addEventListener('change', e => {
+    state.cat = e.target.value || null;
+    document.getElementById('stage').scrollLeft = 0;
+    Render.all();
   });
   panelEl.addEventListener('input', e => {
     if (e.target.id === 'pSearch'){
